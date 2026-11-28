@@ -17,10 +17,12 @@
     <!-- Material 3 色彩角色（深色）：与浅色一一对应 -->
     <color name="surface_container">#1B1E27</color>
     <color name="surface_container_high">#242833</color>
+    <color name="surface_container_highest">#2D3242</color>
     <color name="on_surface">#E6E8F0</color>
     <color name="on_surface_variant">#9AA3B5</color>
     <color name="outline_variant">#313648</color>
     <color name="secondary_container">#262A36</color>
+    <color name="scrim_menu">#59000000</color>
     <color name="on_secondary_container">#DCE0EA</color>
 
     <color name="primary_container_blue">#2A3170</color>

@@ -96,6 +96,17 @@
         </androidx.core.widget.NestedScrollView>
     </LinearLayout>
 
+    <!-- 菜单展开时的全屏遮罩：点一下收起，同时把下面的卡片压暗，菜单才"浮"得出来 -->
+    <View
+        android:id="@+id/fabScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/scrim_menu"
+        android:clickable="true"
+        android:focusable="true"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/fabMenu"
         android:layout_width="wrap_content"
@@ -109,14 +120,14 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/fabStoken"
-            style="@style/Widget.TravelerNote.Card"
-            android:layout_width="wrap_content"
+            style="@style/Widget.TravelerNote.FabMenuItem"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clickable="true"
             android:focusable="true">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -143,15 +154,15 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/fabUigf"
-            style="@style/Widget.TravelerNote.Card"
-            android:layout_width="wrap_content"
+            style="@style/Widget.TravelerNote.FabMenuItem"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:clickable="true"
             android:focusable="true">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -178,15 +189,15 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/fabFull"
-            style="@style/Widget.TravelerNote.Card"
-            android:layout_width="wrap_content"
+            style="@style/Widget.TravelerNote.FabMenuItem"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:clickable="true"
             android:focusable="true">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"

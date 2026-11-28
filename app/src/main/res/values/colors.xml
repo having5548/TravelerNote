@@ -46,10 +46,14 @@
     -->
     <color name="surface_container">#F7F8FC</color>
     <color name="surface_container_high">#EFF1F8</color>
+    <color name="surface_container_highest">#E7EAF4</color>
     <color name="on_surface">#1F2430</color>
     <color name="on_surface_variant">#7C8698</color>
     <color name="outline_variant">#E4E8F1</color>
     <color name="secondary_container">#EBEEF6</color>
+
+    <!-- 展开的悬浮菜单背后的遮罩：把下方卡片压暗，菜单才"浮"得出来 -->
+    <color name="scrim_menu">#33000000</color>
     <color name="on_secondary_container">#2A3242</color>
 
     <!-- 每个强调色各自的 primaryContainer（浅色 tint）与容器上的前景色 -->

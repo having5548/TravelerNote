@@ -77,6 +77,8 @@ class GachaActivity : AppCompatActivity() {
         render()
 
         binding.fabMain.setOnClickListener { toggleMenu() }
+        binding.fabScrim.setOnClickListener { closeMenu() }
+        equalizeMenuWidth()
         binding.fabStoken.setOnClickListener {
             closeMenu()
             refresh(incremental = true)
@@ -107,6 +109,24 @@ class GachaActivity : AppCompatActivity() {
         onBackPressedDispatcher.onBackPressed()
     }
 
+    /**
+     * 三个入口按最宽的那个对齐：菜单收着（GONE）时也能量到宽度，
+     * 所以直接按 UNSPECIFIED 量一次，取最大值写回 layoutParams。
+     */
+    private fun equalizeMenuWidth() {
+        val items = listOf(binding.fabStoken, binding.fabUigf, binding.fabFull)
+        val spec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        items.forEach { it.measure(spec, spec) }
+        val width = items.maxOf { it.measuredWidth }
+        if (width <= 0) return
+        items.forEach { item ->
+            (item.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                lp.width = width
+                item.layoutParams = lp
+            }
+        }
+    }
+
     private fun toggleMenu() {
         if (menuOpen) closeMenu() else openMenu()
     }
@@ -114,6 +134,11 @@ class GachaActivity : AppCompatActivity() {
     private fun openMenu() {
         if (busy) return
         menuOpen = true
+        val scrim = binding.fabScrim
+        scrim.animate().cancel()
+        scrim.visibility = View.VISIBLE
+        scrim.alpha = 0f
+        scrim.animate().alpha(1f).setDuration(160).start()
         val menu = binding.fabMenu
         menu.visibility = View.VISIBLE
         menu.alpha = 0f
@@ -125,6 +150,11 @@ class GachaActivity : AppCompatActivity() {
     private fun closeMenu() {
         if (!menuOpen) return
         menuOpen = false
+        val scrim = binding.fabScrim
+        scrim.animate().cancel()
+        scrim.animate().alpha(0f).setDuration(120)
+            .withEndAction { scrim.visibility = View.GONE }
+            .start()
         val menu = binding.fabMenu
         menu.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(120)
             .withEndAction { menu.visibility = View.GONE }
