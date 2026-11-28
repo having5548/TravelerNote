@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 列表行右侧箭头 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,6 +6,10 @@
     android:viewportHeight="24"
     android:tint="?attr/colorControlNormal">
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M9.29,6.71a1,1 0 0 0 0,1.41L13.17,12l-3.88,3.88a1,1 0 1 0 1.42,1.41l4.59,-4.58a1,1 0 0 0 0,-1.42l-4.59,-4.58a1,1 0 0 0 -1.42,0z" />
+        android:fillColor="@android:color/transparent"
+        android:pathData="M9.2 5.4L15.8 12L9.2 18.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
 </vector>

@@ -1,88 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      主题对标 Shizuku：Material 3 + 全圆角卡片（见 Widget.TravelerNote.Card）。
-      M3 的 colorPrimaryContainer / colorSurfaceContainerHigh 是"填充卡片 + 圆形图标底"的基础角色。
+      Material Design 3 令牌层。
+      颜色全部来自 .tmp/gen_m3.js 生成的 colors_m3.xml（values/ 浅色、values-night/ 深色），
+      这里只写一次角色，日夜切换交给资源限定符；强调色由 ThemeOverlay.TravelerNote.<Accent> 覆盖，
+      Android 12+ 选「跟随壁纸」时改为动态取色（见 ThemeHelper）。
     -->
-    <style name="Theme.TravelerNote" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/accent_blue</item>
-        <item name="colorOnPrimary">@color/on_primary</item>
-        <item name="colorPrimaryContainer">@color/primary_container_blue</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container_blue</item>
-        <item name="colorSecondary">@color/accent_blue</item>
-        <item name="colorOnSecondary">@color/on_primary</item>
-        <item name="colorSecondaryContainer">@color/secondary_container</item>
-        <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
+    <style name="Theme.TravelerNote.Base" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- 强调色族：默认 Blue 色板 -->
+        <item name="colorPrimary">@color/m3_blue_primary</item>
+        <item name="colorOnPrimary">@color/m3_blue_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_blue_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_blue_on_primary_container</item>
+        <item name="colorSecondary">@color/m3_blue_secondary</item>
+        <item name="colorOnSecondary">@color/m3_blue_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_blue_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_blue_on_secondary_container</item>
+        <item name="colorTertiary">@color/m3_blue_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_blue_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_blue_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_blue_on_tertiary_container</item>
+        <item name="colorError">@color/m3_error</item>
+        <item name="colorOnError">@color/m3_on_error</item>
+        <item name="colorErrorContainer">@color/m3_error_container</item>
+        <item name="colorOnErrorContainer">@color/m3_on_error_container</item>
 
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/on_surface</item>
-        <item name="colorSurfaceVariant">@color/surface_container</item>
-        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
-        <item name="colorSurfaceContainer">@color/surface_container</item>
-        <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
-        <item name="colorSurfaceContainerHighest">@color/surface_container_highest</item>
-        <item name="colorOutlineVariant">@color/outline_variant</item>
+        <!-- 中性面：容器层级 5 档（卡片＝High，浮层＝Highest，页面底＝Surface） -->
+        <item name="colorSurface">@color/m3_blue_surface</item>
+        <item name="colorSurfaceDim">@color/m3_blue_surface_dim</item>
+        <item name="colorSurfaceBright">@color/m3_blue_surface_bright</item>
+        <item name="colorSurfaceContainerLowest">@color/m3_blue_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/m3_blue_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/m3_blue_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/m3_blue_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/m3_blue_surface_container_highest</item>
+        <item name="colorOnSurface">@color/m3_blue_on_surface</item>
+        <item name="colorSurfaceVariant">@color/m3_blue_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/m3_blue_on_surface_variant</item>
+        <item name="colorOutline">@color/m3_blue_outline</item>
+        <item name="colorOutlineVariant">@color/m3_blue_outline_variant</item>
+        <item name="colorSurfaceInverse">@color/m3_blue_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/m3_blue_inverse_on_surface</item>
+        <item name="colorPrimaryInverse">@color/m3_blue_inverse_primary</item>
+        <item name="android:colorBackground">@color/m3_blue_surface</item>
+        <item name="colorOnBackground">@color/m3_blue_on_background</item>
 
-        <item name="android:windowBackground">@color/background</item>
+        <!-- 组件默认样式：代码里 new 出来的卡片也走 M3 Filled Card -->
+        <item name="materialCardViewStyle">@style/Widget.TravelerNote.Card</item>
+
+        <!-- 形状：M3 五档 -->
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.TravelerNote.ExtraSmall</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.TravelerNote.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.TravelerNote.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.TravelerNote.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.TravelerNote.ExtraLarge</item>
+
+        <!-- 窗口 -->
+        <item name="android:windowBackground">@color/m3_blue_surface</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
-    <!-- 游戏资讯顶部分类胶囊：圆角轨道里的一格，选中态在代码里换成白色胶囊 -->
-    <style name="Widget.TravelerNote.NewsChip" parent="">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">30dp</item>
-        <item name="android:gravity">center</item>
-        <item name="android:includeFontPadding">false</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:paddingStart">14dp</item>
-        <item name="android:paddingEnd">14dp</item>
-        <item name="android:textSize">12sp</item>
+    <!-- 浅色：状态栏/导航栏图标反色 -->
+    <style name="Theme.TravelerNote" parent="Theme.TravelerNote.Base">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 
-    <!-- 圆形：Material 3 的 FAB 默认是圆角方，这里要正圆 -->
+    <!-- M3 形状五档（4/8/12/16/28dp） -->
+    <style name="ShapeAppearance.TravelerNote.ExtraSmall" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">4dp</item>
+    </style>
+    <style name="ShapeAppearance.TravelerNote.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+    <style name="ShapeAppearance.TravelerNote.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+    <style name="ShapeAppearance.TravelerNote.Large" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+    <style name="ShapeAppearance.TravelerNote.ExtraLarge" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
     <style name="ShapeAppearance.TravelerNote.Circle" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
 
-    <!-- Shizuku 风格的填充卡片：28dp 圆角、无描边、无阴影 -->
+    <!-- 填充卡片：页面里的内容容器，一档比浮层低（High vs Highest） -->
     <style name="Widget.TravelerNote.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
-        <item name="cardCornerRadius">28dp</item>
+        <item name="shapeAppearance">?attr/shapeAppearanceCornerLarge</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeWidth">0dp</item>
         <item name="contentPadding">20dp</item>
     </style>
 
-    <!--
-      右下角 + 展开的菜单项。必须和页面卡片一眼分开，所以刻意不复用 Widget.TravelerNote.Card：
-      1. 底色用更高一档的 surfaceContainerHighest（页面卡片是 High，同色会糊成一片）；
-      2. 6dp 阴影 + 1dp 描边 —— 卡片本身是 0 阴影 0 描边，菜单要"浮"在内容之上；
-      3. 16dp 圆角（不是卡片的 28dp）、contentPadding 归零，内边距由条目自己给。
-    -->
+    <!-- 卡片内的一层嵌套容器（如设置页里的分组） -->
+    <style name="Widget.TravelerNote.CardInner" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="shapeAppearance">?attr/shapeAppearanceCornerMedium</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="contentPadding">0dp</item>
+    </style>
+
+    <!-- 右下角 + 展开的菜单项：必须和页面卡片一眼分开 —— Highest 底 + 3dp 阴影 + 1dp 描边 -->
     <style name="Widget.TravelerNote.FabMenuItem" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">?attr/colorSurfaceContainerHighest</item>
-        <item name="cardCornerRadius">16dp</item>
-        <item name="cardElevation">6dp</item>
+        <item name="shapeAppearance">?attr/shapeAppearanceCornerMedium</item>
+        <item name="cardElevation">3dp</item>
         <item name="strokeColor">?attr/colorOutlineVariant</item>
         <item name="strokeWidth">1dp</item>
         <item name="contentPadding">0dp</item>
         <item name="rippleColor">?attr/colorPrimaryContainer</item>
-    </style>
-
-    <!-- 卡片里的标题 / 说明（字号与层次对齐 Shizuku） -->
-    <style name="TextAppearance.TravelerNote.CardTitle" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:textSize">16sp</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
-    </style>
-
-    <style name="TextAppearance.TravelerNote.CardSummary" parent="TextAppearance.Material3.BodyMedium">
-        <item name="android:textSize">13sp</item>
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
 
     <!-- 圆形图标底（配合 backgroundTint=?colorPrimaryContainer、tint=?colorOnPrimaryContainer） -->
@@ -97,46 +137,61 @@
         <item name="android:tintMode">src_in</item>
     </style>
 
-    <style name="ThemeOverlay.TravelerNote.Blue" parent="">
-        <item name="colorPrimary">@color/accent_blue</item>
-        <item name="colorPrimaryContainer">@color/primary_container_blue</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container_blue</item>
+    <!-- 游戏资讯顶部分类胶囊：M3 Filter Chip -->
+    <style name="Widget.TravelerNote.FilterChip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textAppearance">@style/TextAppearance.Material3.LabelLarge</item>
+        <item name="chipMinHeight">32dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="ensureMinTouchTargetSize">false</item>
     </style>
 
-    <style name="ThemeOverlay.TravelerNote.Teal" parent="">
-        <item name="colorPrimary">@color/accent_teal</item>
-        <item name="colorPrimaryContainer">@color/primary_container_teal</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container_teal</item>
+    <!-- 卡片里的标题 / 说明 -->
+    <style name="TextAppearance.TravelerNote.CardTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="TextAppearance.TravelerNote.CardSummary" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="ThemeOverlay.TravelerNote.Purple" parent="">
-        <item name="colorPrimary">@color/accent_purple</item>
-        <item name="colorPrimaryContainer">@color/primary_container_purple</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container_purple</item>
+    <!-- 区块小标题（M3 LabelLarge + onSurfaceVariant） -->
+    <style name="TextAppearance.TravelerNote.SectionLabel" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="ThemeOverlay.TravelerNote.Rose" parent="">
-        <item name="colorPrimary">@color/accent_rose</item>
-        <item name="colorPrimaryContainer">@color/primary_container_rose</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container_rose</item>
+    <!-- 列表项 -->
+    <style name="TextAppearance.TravelerNote.ListTitle" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="TextAppearance.TravelerNote.ListSupport" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="ThemeOverlay.TravelerNote.Orange" parent="">
-        <item name="colorPrimary">@color/accent_orange</item>
-        <item name="colorPrimaryContainer">@color/primary_container_orange</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container_orange</item>
+    <!-- 底栏：M3 NavigationBar 容器色 -->
+    <style name="Widget.TravelerNote.NavBar" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">?attr/colorSurfaceContainer</item>
+        <item name="itemIconTint">@color/bottom_nav_color</item>
+        <item name="itemTextColor">@color/bottom_nav_color</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.TravelerNote.NavBar.Indicator</item>
+        <item name="labelVisibilityMode">labeled</item>
     </style>
-
-    <style name="ThemeOverlay.TravelerNote.Green" parent="">
-        <item name="colorPrimary">@color/accent_green</item>
-        <item name="colorPrimaryContainer">@color/primary_container_green</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container_green</item>
-    </style>
-
-    <!-- 启用磨砂/亚克力时叠加：让卡片等 surface 半透明，背景效果能透出来 -->
+    <!--
+      背景材质（磨砂/亚克力）开关：把承载面全部换成半透明，壁纸才透得出来。
+      只在 bgEffect > 0 时叠加；surface 系角色是"只加不撤"，所以从无材质切到有材质时
+      SettingsActivity 会重建一次（跨线才重建，滑块调浓淡不重建）。
+    -->
     <style name="ThemeOverlay.TravelerNote.Glass" parent="">
         <item name="colorSurface">@color/surface_glass</item>
+        <item name="colorSurfaceContainerLowest">@color/surface_glass</item>
+        <item name="colorSurfaceContainerLow">@color/surface_glass</item>
+        <item name="colorSurfaceContainer">@color/surface_glass</item>
         <item name="colorSurfaceContainerHigh">@color/surface_glass</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_glass</item>
         <item name="android:colorBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.TravelerNote.NavBar.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">?attr/colorSecondaryContainer</item>
+        <item name="android:width">64dp</item>
+        <item name="android:height">32dp</item>
     </style>
 </resources>

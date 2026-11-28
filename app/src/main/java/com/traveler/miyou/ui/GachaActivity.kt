@@ -201,7 +201,7 @@ class GachaActivity : AppCompatActivity() {
         for (bucket in stats.buckets) {
             val card = com.google.android.material.card.MaterialCardView(
                 this, null, com.google.android.material.R.attr.materialCardViewStyle
-            )
+            ).apply { setContentPadding(0, 0, 0, 0) }
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -219,16 +219,20 @@ class GachaActivity : AppCompatActivity() {
                         GachaApi.typeName(bucket.type),
                         bucket.total
                     )
-                    textSize = 14f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
                 }
             )
             if (bucket.pity > 0) {
                 box.addView(
                     TextView(this).apply {
                         text = getString(R.string.gacha_pity_fmt, bucket.pity)
-                        textSize = 12f
-                        setTextColor(getColor(R.color.text_secondary))
+                        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+                        setTextColor(
+                            ThemeHelper.role(
+                                this@GachaActivity,
+                                com.google.android.material.R.attr.colorOnSurfaceVariant
+                            )
+                        )
                         setPadding(0, dp(2), 0, 0)
                     }
                 )
@@ -243,8 +247,13 @@ class GachaActivity : AppCompatActivity() {
                         f.expected,
                         f.within10 * 100
                     )
-                    textSize = 12f
-                    setTextColor(getColor(R.color.text_secondary))
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+                    setTextColor(
+                        ThemeHelper.role(
+                            this@GachaActivity,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant
+                        )
+                    )
                     setPadding(0, dp(6), 0, 0)
                 }
             )
@@ -264,7 +273,10 @@ class GachaActivity : AppCompatActivity() {
                 box.addView(
                     TextView(this).apply {
                         text = getString(R.string.gacha_five_line, name, entry.pity) + tail
-                        textSize = 12f
+                        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+                        setTextColor(
+                            ThemeHelper.role(this@GachaActivity, com.google.android.material.R.attr.colorOnSurfaceVariant)
+                        )
                         setPadding(0, dp(4), 0, 0)
                     }
                 )

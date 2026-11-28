@@ -133,7 +133,10 @@ class WatchSyncFragment : Fragment() {
         if (_binding == null) return
         val dotColor =
             if (st.connected) requireContext().getColor(R.color.expedition)
-            else requireContext().getColor(R.color.divider)
+            else com.google.android.material.color.MaterialColors.getColor(
+                requireView(),
+                com.google.android.material.R.attr.colorOutlineVariant
+            )
         (binding.statusDot.background as? android.graphics.drawable.GradientDrawable)?.setTint(dotColor)
         binding.statusTitle.text = if (st.connected) {
             getString(R.string.watch_status_connected_fmt, st.deviceName ?: "")

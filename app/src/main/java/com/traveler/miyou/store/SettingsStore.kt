@@ -11,6 +11,11 @@ import android.content.SharedPreferences
  */
 class SettingsStore(context: Context) {
 
+    companion object {
+        const val ACCENT_AUTO = -1
+        const val ACCENT_COUNT = 6
+    }
+
     private val sp: SharedPreferences =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -31,8 +36,12 @@ class SettingsStore(context: Context) {
         get() = sp.getString("captcha_userkey", "") ?: ""
         set(value) = sp.edit().putString("captcha_userkey", value).apply()
 
+    /**
+     * 主题强调色：0..5 对应 Blue/Teal/Purple/Rose/Orange/Green 六套 M3 色板，
+     * [ACCENT_AUTO] 表示跟随壁纸（Android 12+ 动态取色，取不到回落 Blue）。
+     */
     var themeAccent: Int
-        get() = sp.getInt("theme_accent", 0)
+        get() = sp.getInt("theme_accent", ACCENT_AUTO)
         set(value) = sp.edit().putInt("theme_accent", value).apply()
 
     var backgroundSource: Int

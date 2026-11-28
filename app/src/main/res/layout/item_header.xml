@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-        app:cardCornerRadius="28dp"
+        app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
         app:cardElevation="0dp">
 
         <LinearLayout
@@ -23,10 +23,10 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
-                android:paddingTop="18dp"
-                android:paddingBottom="18dp">
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="20dp"
+                android:paddingBottom="20dp">
 
                 <!-- 圆形图标底（Shizuku 风格）：容器 colorPrimaryContainer + 图标 colorOnPrimaryContainer -->
                 <FrameLayout
@@ -50,7 +50,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -58,8 +58,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/sign_title"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="16sp"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                         android:textStyle="bold" />
 
                     <TextView
@@ -68,29 +68,29 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/sign_waiting"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="13sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/pill_bg"
-                    android:paddingStart="10dp"
+                    android:paddingStart="12dp"
                     android:paddingTop="4dp"
-                    android:paddingEnd="10dp"
+                    android:paddingEnd="12dp"
                     android:paddingBottom="4dp"
                     android:text="@string/sign_auto_badge"
                     android:textColor="?attr/colorPrimary"
-                    android:textSize="11sp" />
+                    android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp"
-                android:background="@color/divider" />
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:background="?attr/colorOutlineVariant" />
 
             <!-- 社区签到（手动） -->
             <LinearLayout
@@ -98,16 +98,16 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
 
                 <FrameLayout
                     android:layout_width="44dp"
                     android:layout_height="44dp"
                     android:background="@drawable/shape_circle_icon_background"
-                    android:backgroundTint="@color/primary_container_purple"
+                    android:backgroundTint="?attr/colorPrimaryContainer"
                     android:backgroundTintMode="src_in">
 
                     <ImageView
@@ -123,7 +123,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -131,8 +131,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/community_sign"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="15sp"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                         android:textStyle="bold" />
 
                     <TextView
@@ -141,8 +141,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/community_sign_hint"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -150,21 +150,21 @@
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="12dp"
                     android:minWidth="0dp"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:text="@string/community_sign_action"
-                    android:textSize="13sp"
+                    android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
                     app:cornerRadius="20dp" />
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp"
-                android:background="@color/divider" />
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:background="?attr/colorOutlineVariant" />
 
             <!-- 米游币（当前账号余额，在社区签到下方） -->
             <LinearLayout
@@ -172,16 +172,16 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
 
                 <FrameLayout
                     android:layout_width="44dp"
                     android:layout_height="44dp"
                     android:background="@drawable/shape_circle_icon_background"
-                    android:backgroundTint="@color/primary_container_orange"
+                    android:backgroundTint="?attr/colorPrimaryContainer"
                     android:backgroundTintMode="src_in">
 
                     <ImageView
@@ -197,7 +197,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -205,8 +205,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/miyou_coin"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="15sp"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                         android:textStyle="bold" />
 
                     <TextView
@@ -215,20 +215,20 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/miyou_coin_unknown"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/coinValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="12dp"
                     android:minWidth="52dp"
                     android:gravity="end"
                     android:text="--"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="20sp"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -237,9 +237,9 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="22dp"
+        android:layout_marginTop="24dp"
         android:text="@string/note_section"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textSize="17sp"
+        android:textColor="?attr/colorOnSurface"
+        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
         android:textStyle="bold" />
 </LinearLayout>

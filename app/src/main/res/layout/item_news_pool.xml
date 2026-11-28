@@ -6,14 +6,14 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
     app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-    app:cardCornerRadius="14dp"
+    app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
     app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -31,7 +31,7 @@
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="11sp" />
+                android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
 
             <TextView
                 android:id="@+id/name"
@@ -39,17 +39,17 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="15sp"
+                android:textColor="?attr/colorOnSurface"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="8dp"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="11sp" />
+                android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
         </LinearLayout>
 
         <TextView
@@ -57,8 +57,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="12sp" />
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
 
         <TextView
             android:id="@+id/countdown"
@@ -66,22 +66,22 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="?attr/colorPrimary"
-            android:textSize="12sp" />
+            android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
 
         <TextView
             android:id="@+id/summary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="12sp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
             android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/icons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal" />
     </LinearLayout>

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 .tmp/gen_m3.js 生成：6 套强调色的全角色 ThemeOverlay（surface 由 values/values-night 的 m3_<accent>_* 自动切换）。 -->
+<resources>
+
+    <style name="ThemeOverlay.TravelerNote.Blue" parent="">
+        <item name="colorPrimary">@color/m3_blue_primary</item>
+        <item name="colorOnPrimary">@color/m3_blue_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_blue_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_blue_on_primary_container</item>
+        <item name="colorSecondary">@color/m3_blue_secondary</item>
+        <item name="colorOnSecondary">@color/m3_blue_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_blue_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_blue_on_secondary_container</item>
+        <item name="colorTertiary">@color/m3_blue_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_blue_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_blue_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_blue_on_tertiary_container</item>
+        <item name="colorPrimaryInverse">@color/m3_blue_inverse_primary</item>
+    </style>
+
+    <style name="ThemeOverlay.TravelerNote.Teal" parent="">
+        <item name="colorPrimary">@color/m3_teal_primary</item>
+        <item name="colorOnPrimary">@color/m3_teal_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_teal_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_teal_on_primary_container</item>
+        <item name="colorSecondary">@color/m3_teal_secondary</item>
+        <item name="colorOnSecondary">@color/m3_teal_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_teal_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_teal_on_secondary_container</item>
+        <item name="colorTertiary">@color/m3_teal_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_teal_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_teal_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_teal_on_tertiary_container</item>
+        <item name="colorPrimaryInverse">@color/m3_teal_inverse_primary</item>
+    </style>
+
+    <style name="ThemeOverlay.TravelerNote.Purple" parent="">
+        <item name="colorPrimary">@color/m3_purple_primary</item>
+        <item name="colorOnPrimary">@color/m3_purple_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_purple_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_purple_on_primary_container</item>
+        <item name="colorSecondary">@color/m3_purple_secondary</item>
+        <item name="colorOnSecondary">@color/m3_purple_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_purple_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_purple_on_secondary_container</item>
+        <item name="colorTertiary">@color/m3_purple_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_purple_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_purple_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_purple_on_tertiary_container</item>
+        <item name="colorPrimaryInverse">@color/m3_purple_inverse_primary</item>
+    </style>
+
+    <style name="ThemeOverlay.TravelerNote.Rose" parent="">
+        <item name="colorPrimary">@color/m3_rose_primary</item>
+        <item name="colorOnPrimary">@color/m3_rose_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_rose_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_rose_on_primary_container</item>
+        <item name="colorSecondary">@color/m3_rose_secondary</item>
+        <item name="colorOnSecondary">@color/m3_rose_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_rose_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_rose_on_secondary_container</item>
+        <item name="colorTertiary">@color/m3_rose_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_rose_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_rose_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_rose_on_tertiary_container</item>
+        <item name="colorPrimaryInverse">@color/m3_rose_inverse_primary</item>
+    </style>
+
+    <style name="ThemeOverlay.TravelerNote.Orange" parent="">
+        <item name="colorPrimary">@color/m3_orange_primary</item>
+        <item name="colorOnPrimary">@color/m3_orange_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_orange_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_orange_on_primary_container</item>
+        <item name="colorSecondary">@color/m3_orange_secondary</item>
+        <item name="colorOnSecondary">@color/m3_orange_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_orange_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_orange_on_secondary_container</item>
+        <item name="colorTertiary">@color/m3_orange_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_orange_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_orange_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_orange_on_tertiary_container</item>
+        <item name="colorPrimaryInverse">@color/m3_orange_inverse_primary</item>
+    </style>
+
+    <style name="ThemeOverlay.TravelerNote.Green" parent="">
+        <item name="colorPrimary">@color/m3_green_primary</item>
+        <item name="colorOnPrimary">@color/m3_green_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_green_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_green_on_primary_container</item>
+        <item name="colorSecondary">@color/m3_green_secondary</item>
+        <item name="colorOnSecondary">@color/m3_green_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_green_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_green_on_secondary_container</item>
+        <item name="colorTertiary">@color/m3_green_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_green_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_green_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_green_on_tertiary_container</item>
+        <item name="colorPrimaryInverse">@color/m3_green_inverse_primary</item>
+    </style>
+</resources>

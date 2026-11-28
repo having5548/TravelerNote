@@ -6,6 +6,27 @@
     android:viewportHeight="24"
     android:tint="?attr/colorControlNormal">
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M17,12h-5v5h5v-5zM16,1v2L8,3L8,1L6,1v2L5,3c-1.11,0 -1.99,0.9 -1.99,2L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2L21,5c0,-1.1 -0.9,-2 -2,-2h-1L18,1h-2zM19,19L5,19L5,8h14v11z" />
+        android:fillColor="@android:color/transparent"
+        android:pathData="M6.6 6.2H17.4A2 2 0 0 1 19.4 8.2V18.4A2 2 0 0 1 17.4 20.4H6.6A2 2 0 0 1 4.6 18.4V8.2A2 2 0 0 1 6.6 6.2Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4.6 10.8H19.4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M8.4 4.2V7.2M15.6 4.2V7.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.6 13.4H10.2A0.9 0.9 0 0 1 11.1 14.3V15.9A0.9 0.9 0 0 1 10.2 16.8H8.6A0.9 0.9 0 0 1 7.7 15.9V14.3A0.9 0.9 0 0 1 8.6 13.4Z" />
 </vector>

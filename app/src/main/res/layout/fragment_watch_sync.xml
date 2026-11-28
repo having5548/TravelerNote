@@ -31,7 +31,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="28dp"
+                app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -51,8 +51,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_sync_toggle"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="16sp"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                             android:textStyle="bold" />
 
                         <TextView
@@ -60,8 +60,8 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/watch_sync_toggle_desc"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="12sp" />
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
                     </LinearLayout>
 
                     <androidx.appcompat.widget.SwitchCompat
@@ -83,7 +83,7 @@
                 android:layout_marginTop="12dp"
                 android:visibility="gone"
                 app:cardBackgroundColor="?attr/colorPrimaryContainer"
-                app:cardCornerRadius="28dp"
+                app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -97,7 +97,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/watch_warn_title"
                         android:textColor="?attr/colorOnPrimaryContainer"
-                        android:textSize="15sp"
+                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                         android:textStyle="bold" />
 
                     <TextView
@@ -106,7 +106,7 @@
                         android:layout_marginTop="4dp"
                         android:text="@string/watch_warn_text"
                         android:textColor="?attr/colorOnPrimaryContainer"
-                        android:textSize="12sp" />
+                        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/warnBtn"
@@ -114,10 +114,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="end"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:minWidth="0dp"
                         android:text="@string/watch_warn_action"
-                        android:textSize="13sp" />
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -127,7 +127,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="28dp"
+                app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -152,29 +152,29 @@
                             android:id="@+id/statusTitle"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:text="@string/watch_status_connecting"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="16sp"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/batteryText"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/statusDetail"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:text="@string/watch_status_checking"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
 
                     <!-- 拉取模式说明：手机端不再推送，数据由手表端主动获取 -->
                     <TextView
@@ -183,8 +183,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:text="@string/watch_pull_hint"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -194,15 +194,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="@string/watch_section_app"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="28dp"
+                app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -221,16 +221,16 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/watch_app_version"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="14sp" />
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
 
                         <TextView
                             android:id="@+id/appVersion"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_unknown"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -244,16 +244,16 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/watch_app_build"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="14sp" />
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
 
                         <TextView
                             android:id="@+id/appBuild"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_unknown"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -267,16 +267,16 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/watch_app_storage"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="14sp" />
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
 
                         <TextView
                             android:id="@+id/appStorage"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_unknown"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
@@ -287,7 +287,7 @@
                         android:layout_gravity="end"
                         android:minWidth="0dp"
                         android:text="@string/watch_refresh_info"
-                        android:textSize="13sp" />
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -297,15 +297,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="@string/watch_section_keepalive"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="28dp"
+                app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -323,21 +323,24 @@
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/modeTile"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_mode_tile" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/modeNotify"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_mode_notify" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/modeShizuku"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_mode_shizuku" />
@@ -349,8 +352,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:layout_marginTop="4dp"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -360,15 +363,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="@string/watch_section_interval"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="28dp"
+                app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -386,42 +389,48 @@
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/interval1"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_interval_1" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/interval2"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_interval_2" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/interval5"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_interval_5" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/interval10"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_interval_10" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/interval30"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_interval_30" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/interval60"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
+                            style="@style/Widget.TravelerNote.FilterChip"
+                            android:checkable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/watch_interval_60" />
@@ -433,8 +442,8 @@
                         android:layout_marginStart="4dp"
                         android:layout_marginTop="4dp"
                         android:text="@string/watch_interval_desc"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -444,15 +453,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="@string/watch_section_diagnose"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="28dp"
+                app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -467,20 +476,20 @@
                         android:layout_height="wrap_content"
                         android:lineSpacingExtra="4dp"
                         android:text="@string/watch_status_checking"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="13sp" />
+                        android:textColor="?attr/colorOnSurface"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/diagTileBtn"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:minWidth="0dp"
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
                         android:text="@string/watch_tile_add"
-                        android:textSize="13sp" />
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/diagBatteryBtn"
@@ -491,7 +500,7 @@
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
                         android:text="@string/watch_battery_opt_title"
-                        android:textSize="13sp" />
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/diagExactBtn"
@@ -502,7 +511,7 @@
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
                         android:text="@string/watch_exact_alarm_title"
-                        android:textSize="13sp" />
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/diagAutostartBtn"
@@ -513,16 +522,16 @@
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
                         android:text="@string/watch_autostart_title"
-                        android:textSize="13sp" />
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
                         android:text="@string/watch_keepalive_help"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -532,8 +541,8 @@
                 android:layout_marginTop="20dp"
                 android:lineSpacingExtra="3dp"
                 android:text="@string/watch_footnote"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="12sp" />
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

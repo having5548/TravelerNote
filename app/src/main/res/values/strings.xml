@@ -64,6 +64,9 @@
     <string name="captcha_userkey_required">开启无感验证需填写 userkey</string>
 
     <string name="settings_theme">主题颜色</string>
+    <!-- 强调色色点：跟随壁纸（Android 12+ 动态取色）与 6 套固定色板 -->
+    <string name="settings_accent_auto">跟随壁纸</string>
+    <string name="settings_accent_fmt">主题色 %1$d</string>
     <string name="settings_background">软件背景</string>
     <string name="settings_bg_effect">背景材质</string>
     <string name="effect_none">无（原图清晰）</string>

@@ -18,6 +18,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.traveler.miyou.R
 import com.traveler.miyou.databinding.ActivitySettingsBinding
@@ -269,45 +270,69 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    /** 强调色：6 套 M3 色板 + 「跟随壁纸」（仅在系统支持动态取色时出现）。 */
     private fun buildThemeRow() {
-        val colors = intArrayOf(
-            R.color.accent_blue, R.color.accent_teal, R.color.accent_purple,
-            R.color.accent_rose, R.color.accent_orange, R.color.accent_green
-        )
         val selected = settings.themeAccent
-        colors.forEachIndexed { index, colorRes ->
-            val dot = FrameLayout(this)
-            val lp = android.widget.LinearLayout.LayoutParams(dp(40), dp(40)).apply {
-                marginEnd = dp(14)
-            }
-            dot.layoutParams = lp
-            val bg = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(getColor(colorRes))
-            }
-            dot.background = bg
-
-            if (index == selected) {
-                val check = TextView(this).apply {
-                    text = "✓"
-                    setTextColor(Color.WHITE)
-                    textSize = 18f
-                    gravity = Gravity.CENTER
-                }
-                dot.addView(check, FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                ))
-            }
-
-            dot.setOnClickListener {
-                if (settings.themeAccent != index) {
-                    settings.themeAccent = index
-                    restartApp()
-                }
-            }
-            binding.themeRow.addView(dot)
+        if (DynamicColors.isDynamicColorAvailable()) {
+            addAccentDot(ThemeHelper.ACCENT_AUTO, selected)
         }
+        repeat(SettingsStore.ACCENT_COUNT) { index -> addAccentDot(index, selected) }
+    }
+
+    private fun addAccentDot(index: Int, selected: Int) {
+        val size = dp(32)
+        val dot = FrameLayout(this)
+        dot.layoutParams = android.widget.LinearLayout.LayoutParams(size, size).apply {
+            marginEnd = dp(8)
+        }
+        dot.background = if (index == ThemeHelper.ACCENT_AUTO) {
+            AccentWheelDrawable(ThemeHelper.accentSwatchColors.map { getColor(it) }.toIntArray())
+        } else {
+            GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(getColor(ThemeHelper.accentSwatchColors[index]))
+            }
+        }
+        if (index == selected) {
+            dot.addView(TextView(this).apply {
+                text = "✓"
+                setTextColor(Color.WHITE)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+                gravity = Gravity.CENTER
+            }, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+        }
+        dot.contentDescription = if (index == ThemeHelper.ACCENT_AUTO) {
+            getString(R.string.settings_accent_auto)
+        } else {
+            getString(R.string.settings_accent_fmt, index + 1)
+        }
+        dot.setOnClickListener {
+            if (settings.themeAccent != index) {
+                settings.themeAccent = index
+                restartApp()
+            }
+        }
+        binding.themeRow.addView(dot)
+    }
+
+    /** 「跟随壁纸」色点：把 6 套色板拼成的圆形色轮，表示颜色由系统壁纸决定。 */
+    private class AccentWheelDrawable(private val colors: IntArray) : android.graphics.drawable.Drawable() {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        override fun draw(canvas: android.graphics.Canvas) {
+            val r = bounds.width() / 2f
+            paint.shader = android.graphics.SweepGradient(
+                bounds.centerX().toFloat(), bounds.centerY().toFloat(),
+                colors + colors[0], null
+            )
+            canvas.drawCircle(bounds.centerX().toFloat(), bounds.centerY().toFloat(), r, paint)
+        }
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
     }
 
     /** 切换主题/账号后强制重启应用以完整刷新。 */

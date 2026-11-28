@@ -7,22 +7,22 @@
     android:layout_marginBottom="8dp"
     android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-    app:cardCornerRadius="14dp"
+    app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
     app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="16dp">
 
         <TextView
             android:id="@+id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="2"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="14sp"
+            android:textColor="?attr/colorOnSurface"
+            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -42,7 +42,7 @@
                 android:paddingEnd="8dp"
                 android:paddingBottom="1dp"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="11sp" />
+                android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
 
             <TextView
                 android:id="@+id/meta"
@@ -50,15 +50,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="12sp" />
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
 
             <ImageView
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_open"
-                app:tint="?android:attr/textColorSecondary" />
+                app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

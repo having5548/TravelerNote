@@ -5,15 +5,15 @@
     android:background="@drawable/calendar_cell_bg"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingTop="5dp"
-    android:paddingBottom="5dp">
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
 
     <TextView
         android:id="@+id/dayNum"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="?android:attr/textColorSecondary"
-        android:textSize="9sp" />
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
 
     <ImageView
         android:id="@+id/dayIcon"
@@ -28,6 +28,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="1dp"
         android:maxLines="1"
-        android:textColor="?android:attr/textColorSecondary"
-        android:textSize="8sp" />
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
 </LinearLayout>

@@ -494,23 +494,13 @@ class MainActivity : AppCompatActivity() {
         ) { openSiteInApp("GitHub", "https://github.com/having5548/TravelerNote") }
     }
 
-    /** 资讯胶囊的选中态（和以前的分段控件一样：无描边，选中态画底色）。 */
+    /** 资讯分类：M3 Filter Chip 的选中态由组件自己画（secondaryContainer 底 + onSecondaryContainer 字）。 */
     private fun renderNewsChips() {
-        val primary = themedColor(android.R.attr.textColorPrimary, 0xFF1F2430.toInt())
-        val secondary = themedColor(android.R.attr.textColorSecondary, 0xFF8A93A6.toInt())
         val chips = arrayOf(
             binding.chipNotice, binding.chipAct, binding.chipPool,
             binding.chipQiandeng, binding.chipOther
         )
-        chips.forEachIndexed { index, chip ->
-            val on = index == newsFilter
-            chip.setBackgroundResource(if (on) R.drawable.seg_thumb_bg else 0)
-            chip.setTextColor(if (on) primary else secondary)
-            chip.setTypeface(
-                null,
-                if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
-            )
-        }
+        chips.forEachIndexed { index, chip -> chip.isChecked = index == newsFilter }
     }
 
     private fun selectNewsFilter(index: Int) {
@@ -1557,7 +1547,7 @@ class MainActivity : AppCompatActivity() {
         }
         val text = TextView(this).apply {
             this.text = detail
-            textSize = 14f
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
             setTextIsSelectable(true)
             setPadding(dp(24), dp(8), dp(24), 0)
         }
@@ -1850,10 +1840,10 @@ class MainActivity : AppCompatActivity() {
         }
         val tv = TextView(this).apply {
             text = poolItem.name
-            textSize = 10f
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelSmall)
             gravity = android.view.Gravity.CENTER
             maxLines = 2
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(ThemeHelper.role(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant))
         }
         box.addView(iv)
         box.addView(tv)
@@ -1925,15 +1915,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun sectionLabel(text: String): TextView = TextView(this).apply {
         this.text = text
-        textSize = 12f
-        setTextColor(getColor(R.color.text_secondary))
-        setPadding(0, dp(2), 0, dp(6))
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+        setTextColor(ThemeHelper.role(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant))
+        setPadding(0, dp(8), 0, dp(6))
     }
 
     /** 「展开剩余 N 条 / 收起」：默认每个分组只展示前几条，避免首页过长，但绝不静默丢条目。 */
     private fun noticeMoreLabel(text: String, onClick: () -> Unit): TextView = TextView(this).apply {
         this.text = text
-        textSize = 13f
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
         setTextColor(getColor(R.color.expedition))
         setPadding(0, dp(6), 0, dp(8))
         isClickable = true
@@ -2196,7 +2186,7 @@ class MainActivity : AppCompatActivity() {
         if (text.isBlank()) return
         val view = TextView(this).apply {
             this.text = text
-            textSize = 11f
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelSmall)
             setTextIsSelectable(true)
             setPadding(dp(16), dp(8), dp(16), 0)
         }
@@ -2211,8 +2201,8 @@ class MainActivity : AppCompatActivity() {
     private fun statusView(text: String): TextView {
         return TextView(this).apply {
             this.text = text
-            setTextColor(getColor(R.color.text_secondary))
-            textSize = 14f
+            setTextColor(ThemeHelper.role(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant))
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
             setPadding(0, dp(10), 0, dp(6))
         }
     }

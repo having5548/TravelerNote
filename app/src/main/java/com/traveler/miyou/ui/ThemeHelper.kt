@@ -8,9 +8,27 @@ import android.graphics.Color
 import androidx.appcompat.app.AppCompatActivity
 import com.traveler.miyou.R
 import com.traveler.miyou.net.BackgroundEngine
+import com.google.android.material.color.DynamicColors
 import com.traveler.miyou.store.SettingsStore
 
 object ThemeHelper {
+
+    /** themeAccent 的「跟随壁纸」档：Android 12+ 用动态取色，更低版本回落 Blue 色板。 */
+    const val ACCENT_AUTO = SettingsStore.ACCENT_AUTO
+
+    /** 设置页色点用的 6 套预览色（= 各色板的 M3 primary，深浅色自动切换）。 */
+    val accentSwatchColors = intArrayOf(
+        R.color.m3_blue_primary,
+        R.color.m3_teal_primary,
+        R.color.m3_purple_primary,
+        R.color.m3_rose_primary,
+        R.color.m3_orange_primary,
+        R.color.m3_green_primary
+    )
+
+    /** 取当前主题的 M3 角色色：代码里动态着色一律走这里，别再直引固定色值。 */
+    fun role(activity: AppCompatActivity, attr: Int): Int =
+        com.google.android.material.color.MaterialColors.getColor(activity.window.decorView, attr)
 
     val accentOverlays = intArrayOf(
         R.style.ThemeOverlay_TravelerNote_Blue,
@@ -21,16 +39,29 @@ object ThemeHelper {
         R.style.ThemeOverlay_TravelerNote_Green
     )
 
+    /**
+     * 套强调色（必须早于 setContentView）：
+     *
+     * 「跟随壁纸」档走 Material You 动态取色，取不到（Android 11 及以下、或厂商裁剪）就回落 Blue；
+     * 其余 6 档用生成好的全角色 ThemeOverlay（见 res/values/themes_accents.xml）。
+     * 材质（磨砂/亚克力）由下面的 Glass overlay 把承载面换成半透明，卡片是 M3 容器色，
+     * 只换角色不改组件，组件自身的不透明度与新角色无缝接上。
+     */
     fun apply(activity: AppCompatActivity) {
         val settings = SettingsStore(activity)
         val index = settings.themeAccent
-        val overlay = accentOverlays.getOrElse(index) { accentOverlays[0] }
-        activity.theme.applyStyle(overlay, true)
+        if (index == ACCENT_AUTO) {
+            if (DynamicColors.isDynamicColorAvailable()) {
+                DynamicColors.applyToActivityIfAvailable(activity)
+            } else {
+                activity.theme.applyStyle(accentOverlays[0], true)
+            }
+        } else {
+            activity.theme.applyStyle(accentOverlays.getOrElse(index) { accentOverlays[0] }, true)
+        }
 
-        // 启用磨砂/亚克力时让 surface 半透明，背景效果才透得出来。
-        // 注意这里**只看材质**、不看有没有背景图：主题叠加只能"加"不能"撤"，
-        // 如果跟着背景来源变，切来源时就得重建 Activity；现在无背景时底色是主题色纯色，
-        // 半透明卡片压在上面也好看，切来源就不需要重新套主题了。
+        // 背景材质：把 surface 系角色换成半透明，壁纸才透得出来（主题叠加只能加不能撤，
+        // 所以从「无材质」切到「有材质」需要重建 Activity，见 SettingsActivity 的 restartApp）。
         if (settings.bgEffect > 0) {
             activity.theme.applyStyle(R.style.ThemeOverlay_TravelerNote_Glass, true)
         }
@@ -61,7 +92,8 @@ object ThemeHelper {
         } else {
             BackgroundEngine.isNight(activity)
         }
-        val content = if (onDark) Color.WHITE else activity.getColor(R.color.text_primary)
+        val content = if (onDark) Color.WHITE
+        else role(activity, com.google.android.material.R.attr.colorOnSurface)
 
         // 状态栏/导航栏图标也跟着换向：深色壁纸 + 浅色主题时，深色图标压在黑雾上同样看不见
         runCatching {

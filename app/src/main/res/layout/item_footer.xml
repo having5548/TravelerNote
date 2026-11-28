@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/refresh"
-        android:textSize="15sp"
+        android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
         app:cornerRadius="14dp"
         app:icon="@drawable/ic_refresh"
         app:iconGravity="textStart"

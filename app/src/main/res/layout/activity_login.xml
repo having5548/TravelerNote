@@ -12,7 +12,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
         app:title="@string/app_name"
-        app:titleTextColor="?android:attr/textColorPrimary" />
+        app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs"
@@ -22,7 +22,7 @@
         android:layout_marginEnd="16dp"
         app:tabIndicatorColor="?attr/colorPrimary"
         app:tabSelectedTextColor="?attr/colorPrimary"
-        app:tabTextColor="?android:attr/textColorSecondary">
+        app:tabTextColor="?attr/colorOnSurfaceVariant">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
@@ -81,11 +81,11 @@
                     android:id="@+id/qrStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="center"
                     android:text="@string/qr_waiting"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="14sp" />
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
             </LinearLayout>
 
             <LinearLayout
@@ -147,7 +147,7 @@
                         android:id="@+id/sendCodeBtn"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="12dp"
                         android:text="@string/send_code"
                         app:cornerRadius="20dp" />
                 </LinearLayout>
@@ -164,10 +164,10 @@
                     android:id="@+id/phoneStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="center"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -177,8 +177,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="@string/login_manual"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="14sp" />
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

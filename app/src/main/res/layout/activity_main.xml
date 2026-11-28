@@ -13,7 +13,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
         app:title="@string/app_name"
-        app:titleTextColor="?android:attr/textColorPrimary" />
+        app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -53,21 +53,21 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                    app:cardCornerRadius="28dp"
+                    app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                     app:cardElevation="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="20dp">
 
                         <TextView
                             android:id="@+id/charRoleName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="18sp"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
                             android:textStyle="bold" />
 
                         <TextView
@@ -75,8 +75,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/charRefresh"
@@ -89,17 +89,17 @@
                             android:paddingStart="0dp"
                             android:paddingEnd="12dp"
                             android:text="@string/characters_refresh"
-                            android:textSize="13sp" />
+                            android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="20dp"
                     android:text="@string/characters_title"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="17sp"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                     android:textStyle="bold" />
 
                 <LinearLayout
@@ -132,94 +132,54 @@
                 android:paddingTop="8dp"
                 android:paddingBottom="4dp">
 
-                <LinearLayout
+                <com.google.android.material.chip.ChipGroup
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/seg_track_bg"
-                    android:orientation="horizontal"
-                    android:padding="3dp">
+                    app:chipSpacingHorizontal="8dp"
+                    app:chipSpacingVertical="8dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
 
-                    <TextView
+                    <com.google.android.material.chip.Chip
                         android:id="@+id/chipNotice"
-                        style="@style/Widget.TravelerNote.NewsChip"
-                        android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/seg_thumb_bg"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingStart="2dp"
-                        android:paddingEnd="2dp"
-                        android:text="@string/news_chip_notice"
-                        android:textColor="?android:attr/textColorPrimary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        style="@style/Widget.TravelerNote.FilterChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/news_chip_notice" />
 
-                    <TextView
+                    <com.google.android.material.chip.Chip
                         android:id="@+id/chipAct"
-                        style="@style/Widget.TravelerNote.NewsChip"
-                        android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingStart="2dp"
-                        android:paddingEnd="2dp"
-                        android:text="@string/news_chip_act"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        style="@style/Widget.TravelerNote.FilterChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/news_chip_act" />
 
-                    <TextView
+                    <com.google.android.material.chip.Chip
                         android:id="@+id/chipPool"
-                        style="@style/Widget.TravelerNote.NewsChip"
-                        android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingStart="2dp"
-                        android:paddingEnd="2dp"
-                        android:text="@string/news_chip_pool"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                        style="@style/Widget.TravelerNote.FilterChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/news_chip_pool" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/seg_track_bg"
-                    android:orientation="horizontal"
-                    android:padding="3dp">
-
-                    <TextView
+                    <com.google.android.material.chip.Chip
                         android:id="@+id/chipQiandeng"
-                        style="@style/Widget.TravelerNote.NewsChip"
-                        android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingStart="2dp"
-                        android:paddingEnd="2dp"
-                        android:text="@string/news_chip_qiandeng"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
+                        style="@style/Widget.TravelerNote.FilterChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/news_chip_qiandeng" />
 
-                    <TextView
+                    <com.google.android.material.chip.Chip
                         android:id="@+id/chipOther"
-                        style="@style/Widget.TravelerNote.NewsChip"
-                        android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingStart="2dp"
-                        android:paddingEnd="2dp"
-                        android:text="@string/news_chip_other"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                        style="@style/Widget.TravelerNote.FilterChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/news_chip_other" />
+                </com.google.android.material.chip.ChipGroup>
             </LinearLayout>
 
             <FrameLayout
@@ -247,7 +207,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                            app:cardCornerRadius="28dp"
+                            app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
                             app:cardElevation="0dp">
 
                             <LinearLayout
@@ -255,7 +215,7 @@
                                 android:layout_height="wrap_content"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal"
-                                android:padding="18dp">
+                                android:padding="20dp">
 
                                 <LinearLayout
                                     android:layout_width="0dp"
@@ -267,8 +227,8 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/news_title"
-                                        android:textColor="?android:attr/textColorPrimary"
-                                        android:textSize="18sp"
+                                        android:textColor="?attr/colorOnSurface"
+                                        android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
                                         android:textStyle="bold" />
 
                                     <TextView
@@ -276,8 +236,8 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="4dp"
-                                        android:textColor="?android:attr/textColorSecondary"
-                                        android:textSize="13sp" />
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
                                 </LinearLayout>
 
                                 <com.google.android.material.button.MaterialButton
@@ -287,7 +247,7 @@
                                     android:layout_height="wrap_content"
                                     android:minWidth="0dp"
                                     android:text="@string/news_refresh"
-                                    android:textSize="13sp" />
+                                    android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
@@ -295,51 +255,51 @@
                             android:id="@+id/newsSectionActs"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="18dp"
+                            android:layout_marginTop="20dp"
                             android:text="@string/news_acts"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="17sp"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                             android:textStyle="bold" />
 
                         <LinearLayout
                             android:id="@+id/newsActs"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="12dp"
                             android:orientation="vertical" />
 
                         <TextView
                             android:id="@+id/newsSectionPools"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
+                            android:layout_marginTop="16dp"
                             android:text="@string/news_pools"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="17sp"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                             android:textStyle="bold" />
 
                         <LinearLayout
                             android:id="@+id/newsPools"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="12dp"
                             android:orientation="vertical" />
 
                         <TextView
                             android:id="@+id/newsSectionNotices"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
+                            android:layout_marginTop="16dp"
                             android:text="@string/news_notices"
-                            android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="17sp"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                             android:textStyle="bold" />
 
                         <LinearLayout
                             android:id="@+id/newsNotices"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="12dp"
                             android:orientation="vertical" />
 
                         <TextView
@@ -348,8 +308,8 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="28dp"
                             android:gravity="center"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
                             android:visibility="gone" />
 
                     </LinearLayout>
@@ -379,8 +339,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/more_section_tools"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
 
                 <LinearLayout
                     android:id="@+id/moreTools"
@@ -394,8 +354,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
                     android:text="@string/more_section_other"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
 
                 <LinearLayout
                     android:id="@+id/moreOther"
@@ -410,8 +370,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
                     android:gravity="center"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
@@ -453,12 +413,11 @@
     </FrameLayout>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
+        style="@style/Widget.TravelerNote.NavBar"
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurfaceContainer"
-        app:itemIconTint="@color/bottom_nav_color"
-        app:itemTextColor="@color/bottom_nav_color"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav" />
 </LinearLayout>
