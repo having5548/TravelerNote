@@ -52,7 +52,10 @@ object ThemeHelper {
      */
     fun applyToolbarContent(activity: AppCompatActivity) {
         val settings = SettingsStore(activity)
-        val hasImage = settings.backgroundSource > 0
+        // 只有**这个窗口上真的贴了图片背景**才按壁纸明暗选色。
+        // 设置页之类可能还没（或不会）贴壁纸，只看设置项会得到"深色页面 + 白雾顶栏"的错配。
+        val hasImage = settings.backgroundSource > 0 &&
+            activity.window?.decorView?.background is android.graphics.drawable.BitmapDrawable
         val onDark = if (hasImage) {
             BackgroundEngine.toolbarOnDark ?: BackgroundEngine.isNight(activity)
         } else {

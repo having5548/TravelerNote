@@ -9,11 +9,15 @@ import android.text.InputType
 import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.traveler.miyou.R
 import com.traveler.miyou.databinding.ActivityGachaBinding
@@ -70,6 +74,19 @@ class GachaActivity : AppCompatActivity() {
         ThemeHelper.apply(this)
         binding = ActivityGachaBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // 和其他页面一样做 edge-to-edge：否则状态栏/导航栏那两条显示的是窗口底色，
+        // 展开菜单时 fabScrim 只压暗内容区，上下两条依旧亮着。
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.content.setPadding(0, bars.top, 0, bars.bottom)
+            (binding.fabMain.layoutParams as FrameLayout.LayoutParams).bottomMargin =
+                dp(16) + bars.bottom
+            (binding.fabMenu.layoutParams as FrameLayout.LayoutParams).bottomMargin =
+                dp(84) + bars.bottom
+            insets
+        }
+
         store = CookieStore(this)
         binding.toolbar.setNavigationOnClickListener { backOrCloseMenu() }
 

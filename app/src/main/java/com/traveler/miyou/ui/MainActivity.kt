@@ -72,6 +72,10 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_PAGE = "extra_page"
         const val PAGE_WATCH = "watch"
 
+        /** 重建（切暗夜/浅色、改字号、旋转…）时把当前页面栈存下来，回来还停在原页。 */
+        private const val STATE_PAGE = "state_page"
+        private const val STATE_PAGE_STACK = "state_page_stack"
+
         /**
          * 洞天宝钱的**初始**上限。接口的 `max_home_coin` 只会报这个值（300），
          * 而真实上限随洞天仙力升级变高（600/900/1200/…），所以拿它当上限会误报"已满"。
@@ -211,6 +215,9 @@ class MainActivity : AppCompatActivity() {
         // 多账号：到期就统一刷新一次所有账号的凭证，避免长期不用导致 cookie 失效
         com.traveler.miyou.store.AccountRefresher.refreshIfDue(this, lifecycleScope)
 
+        // 底部页签的选中项**只由 showPage 驱动**：默认它自己会把选中项存进状态并在重建后恢复，
+        // 于是出现"内容是首页、底栏亮着更多"的错配。关掉它自己的状态保存。
+        binding.bottomNav.isSaveEnabled = false
         binding.bottomNav.setOnItemSelectedListener { item ->
             if (navSyncing) return@setOnItemSelectedListener true
             when (item.itemId) {
@@ -250,13 +257,22 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        // 重建（切暗夜/浅色、改字号、旋转…）后回到原来那一页，不要一律回首页
+        val restoredPage = savedInstanceState?.getString(STATE_PAGE)?.let { name ->
+            runCatching { Page.valueOf(name) }.getOrNull()
+        }
+        savedInstanceState?.getStringArray(STATE_PAGE_STACK)?.forEach { name ->
+            runCatching { Page.valueOf(name) }.getOrNull()?.let { pageStack.addLast(it) }
+        }
+
         // 通知栏点进来可能直接落在手表同步页
         if (intent?.getStringExtra(EXTRA_PAGE) == PAGE_WATCH) {
             navigateTo(Page.MORE)
             pushPage(Page.WATCH)
         } else {
-            navigateTo(Page.HOME)
-            refreshHome()
+            val page = restoredPage ?: Page.HOME
+            showPage(page)
+            if (page == Page.HOME) refreshHome()
         }
         showLastCrash()
     }
@@ -269,6 +285,12 @@ class MainActivity : AppCompatActivity() {
         WatchSyncService.scheduleWatchdog(this, settings.watchRefreshMinutes)
         if (WatchSyncService.running) return
         runCatching { WatchSyncService.start(this) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PAGE, currentPage.name)
+        outState.putStringArray(STATE_PAGE_STACK, pageStack.map { it.name }.toTypedArray())
     }
 
     override fun onResume() {

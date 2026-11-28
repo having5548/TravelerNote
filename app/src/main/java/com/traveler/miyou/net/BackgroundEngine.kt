@@ -43,6 +43,13 @@ object BackgroundEngine {
 
     private var lastAppliedKey: String? = null
 
+    /** 上一次算好的背景图：新开的 Activity 直接复用，不必再下载/处理一遍。 */
+    @Volatile
+    private var lastBitmap: Bitmap? = null
+
+    /** 同一个签名还在处理时排队等结果的回调（各自绑定自己的 Activity）。 */
+    private val waiting = java.util.concurrent.CopyOnWriteArrayList<(Bitmap) -> Unit>()
+
     /** 正在下载/处理中的 key：避免重复下载，但失败后必须清掉，否则再也不会重试。 */
     @Volatile
     private var inFlightKey: String? = null
@@ -248,6 +255,7 @@ object BackgroundEngine {
         val source = settings.backgroundSource
         if (source <= 0) {
             lastAppliedKey = null
+            lastBitmap = null
             inFlightKey = null
             toolbarOnDark = null
             activity.window.setBackgroundDrawable(
@@ -262,7 +270,21 @@ object BackgroundEngine {
         val level = if (effect == 2) settings.acrylicLevel else settings.frostLevel
         val night = isNight(activity)
         val key = "$source|$effect|$level|$night"
-        if (key == lastAppliedKey || key == inFlightKey) return
+        // 签名没变也必须贴到**当前这个 Activity** 上：每个 Activity 是独立 Window。
+        // 以前这里直接 return，于是从主界面进设置页时新窗口没有壁纸、顶栏对比色还沿用上一页算错的值。
+        if (key == lastAppliedKey) {
+            val bmp = lastBitmap
+            if (bmp != null) {
+                attach(activity, key, bmp, onApplied)
+                return
+            }
+        }
+
+        // 同一张图正在处理：排队等结果，别重复下载
+        if (key == inFlightKey) {
+            waiting.add { bmp -> attach(activity, key, bmp, onApplied) }
+            return
+        }
         inFlightKey = key
 
         val cache = cacheFile(activity, source)
@@ -294,18 +316,27 @@ object BackgroundEngine {
             }
 
             activity.runOnUiThread {
-                if (!activity.isFinishing) {
-                    activity.window.setBackgroundDrawable(
-                        BitmapDrawable(activity.resources, processed)
-                    )
-                    runCatching { activity.window.decorView.invalidate() }
-                    lastAppliedKey = key
-                    toolbarOnDark = topIsDark(processed)
-                    onApplied?.invoke()
-                }
                 inFlightKey = null
+                attach(activity, key, processed, onApplied)
+                // 刚才排队等这张图的页面（比如处理期间自己开的设置页）一起贴上
+                val queued = waiting.toList()
+                waiting.clear()
+                queued.forEach { it(processed) }
             }
         }.start()
+    }
+
+    /** 把算好的图贴到某个 Activity 的 Window 上；贴完回调让顶栏按新背景重选对比色。 */
+    private fun attach(activity: Activity, key: String, bmp: Bitmap, onApplied: (() -> Unit)?) {
+        activity.runOnUiThread {
+            if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+            activity.window.setBackgroundDrawable(BitmapDrawable(activity.resources, bmp))
+            runCatching { activity.window.decorView.invalidate() }
+            lastAppliedKey = key
+            lastBitmap = bmp
+            toolbarOnDark = topIsDark(bmp)
+            onApplied?.invoke()
+        }
     }
 
     private fun cachedOrDownload(cache: File, source: Int): ByteArray? {
