@@ -30,6 +30,24 @@
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
+    <!-- 游戏资讯顶部分类胶囊：圆角轨道里的一格，选中态在代码里换成白色胶囊 -->
+    <style name="Widget.TravelerNote.NewsChip" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">30dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- 圆形：Material 3 的 FAB 默认是圆角方，这里要正圆 -->
+    <style name="ShapeAppearance.TravelerNote.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
     <!-- Shizuku 风格的填充卡片：28dp 圆角、无描边、无阴影 -->
     <style name="Widget.TravelerNote.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>

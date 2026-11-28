@@ -79,4 +79,11 @@ class SettingsStore(context: Context) {
     var watchRefreshMinutes: Int
         get() = sp.getInt("watch_refresh_minutes", 5)
         set(value) = sp.edit().putInt("watch_refresh_minutes", value).apply()
+
+    // ---------------- 外观 ----------------
+
+    /** 暗夜模式：0=跟随系统 1=浅色 2=深色。 */
+    var nightMode: Int
+        get() = sp.getInt("night_mode", 0)
+        set(value) = sp.edit().putInt("night_mode", value).apply()
 }

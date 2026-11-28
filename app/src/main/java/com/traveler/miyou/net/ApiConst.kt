@@ -55,6 +55,17 @@ object ApiConst {
     /** Passport 客户端版本号，交换接口要带 x-rpc-sdk_version / x-rpc-account_version。 */
     const val PASSPORT_SDK_VERSION = "2.44.0"
 
+    // ---------------- 祈愿记录（抽卡记录） ----------------
+
+    /** 换抽卡记录 authkey 时固定带的 auth_appid。 */
+    const val GACHA_AUTH_APPID = "webview_gacha"
+
+    /** SToken → authkey。 */
+    val GACHA_AUTH_KEY_URL: String get() = "https://api-takumi.mihoyo.com/binding/api/genAuthKey"
+
+    /** 抽卡记录本体（公开接口，凭 authkey 翻页）。 */
+    const val GACHA_LOG_URL = "https://public-operation-hk4e.mihoyo.com/gacha_info/api/getGachaLog"
+
     // 客户端版本
     const val BBS_VERSION = "2.106.2"
     const val BBS_VERSION_CURRENT = "2.119.0"

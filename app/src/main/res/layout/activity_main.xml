@@ -112,9 +112,9 @@
         </androidx.core.widget.NestedScrollView>
 
         <!--
-          游戏资讯：顶部来源切换（官方 / B站）。
-          官方 = 活动日历 + UP 池 + 游戏公告；B站 = 原神官方账号动态。
-          公告正文与 B站条目点击都在应用内的 WebView 覆盖层里打开。
+          游戏资讯：顶部是胶囊分类（游戏公告 / 游戏进行活动 / 当前进行卡池 / 千星奇域活动 / 其他）。
+          B站动态来源已整体删除（官方 B站按钮与动态列表都不再显示）。
+          选中态背景/文字色在代码里切换（renderNewsChips）。
         -->
         <LinearLayout
             android:id="@+id/newsPage"
@@ -123,44 +123,103 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <!--
-              来源切换：iOS 风格分段控件 —— 浅色圆角轨道 + 白色滑块，无描边、无外框。
-              选中态背景/文字色在代码里切换（renderSourceSelector）。
-            -->
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/seg_track_bg"
-                android:orientation="horizontal"
-                android:padding="3dp">
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="4dp">
 
-                <TextView
-                    android:id="@+id/srcOfficial"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:background="@drawable/seg_thumb_bg"
-                    android:gravity="center"
-                    android:minWidth="76dp"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="@string/news_source_official"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/seg_track_bg"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
 
-                <TextView
-                    android:id="@+id/srcBili"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:gravity="center"
-                    android:minWidth="76dp"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="@string/news_source_bili"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/chipNotice"
+                        style="@style/Widget.TravelerNote.NewsChip"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/seg_thumb_bg"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="@string/news_chip_notice"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipAct"
+                        style="@style/Widget.TravelerNote.NewsChip"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="@string/news_chip_act"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/chipPool"
+                        style="@style/Widget.TravelerNote.NewsChip"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="@string/news_chip_pool"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/seg_track_bg"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <TextView
+                        android:id="@+id/chipQiandeng"
+                        style="@style/Widget.TravelerNote.NewsChip"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="@string/news_chip_qiandeng"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/chipOther"
+                        style="@style/Widget.TravelerNote.NewsChip"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="@string/news_chip_other"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <FrameLayout
@@ -168,124 +227,139 @@
                 android:layout_height="0dp"
                 android:layout_weight="1">
 
-        <androidx.core.widget.NestedScrollView
-            android:id="@+id/newsScroll"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:fillViewport="true"
-            android:overScrollMode="never">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="24dp">
-
-                <com.google.android.material.card.MaterialCardView
+                <androidx.core.widget.NestedScrollView
+                    android:id="@+id/newsScroll"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                    app:cardCornerRadius="28dp"
-                    app:cardElevation="0dp">
+                    android:layout_height="match_parent"
+                    android:fillViewport="true"
+                    android:overScrollMode="never">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="18dp">
+                        android:orientation="vertical"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="24dp">
 
-                        <LinearLayout
-                            android:layout_width="0dp"
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                            app:cardCornerRadius="28dp"
+                            app:cardElevation="0dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="@string/news_title"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="18sp"
-                                android:textStyle="bold" />
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="18dp">
 
-                            <TextView
-                                android:id="@+id/newsUpdated"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/newsRefresh"
-                            style="@style/Widget.Material3.Button.TextButton"
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/news_title"
+                                        android:textColor="?android:attr/textColorPrimary"
+                                        android:textSize="18sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/newsUpdated"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:textColor="?android:attr/textColorSecondary"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/newsRefresh"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:minWidth="0dp"
+                                    android:text="@string/news_refresh"
+                                    android:textSize="13sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <TextView
+                            android:id="@+id/newsSectionActs"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minWidth="0dp"
-                            android:text="@string/news_refresh"
-                            android:textSize="13sp" />
+                            android:layout_marginTop="18dp"
+                            android:text="@string/news_acts"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/newsActs"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            android:id="@+id/newsSectionPools"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/news_pools"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/newsPools"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            android:id="@+id/newsSectionNotices"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/news_notices"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/newsNotices"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            android:id="@+id/newsEmptyHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="28dp"
+                            android:gravity="center"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="13sp"
+                            android:visibility="gone" />
+
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </androidx.core.widget.NestedScrollView>
+            </FrameLayout>
+        </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:text="@string/news_acts"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/newsActs"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="vertical" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/news_pools"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/newsPools"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="vertical" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/news_notices"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/newsNotices"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="vertical" />
-
-            </LinearLayout>
-        </androidx.core.widget.NestedScrollView>
-
-        <!-- B站来源：官方账号的动态（隐藏 WebView 抓到数据后原生排版） -->
+        <!-- 更多：工具与服务入口 -->
         <androidx.core.widget.NestedScrollView
-            android:id="@+id/newsBiliScroll"
+            android:id="@+id/morePage"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:fillViewport="true"
@@ -304,42 +378,46 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/news_dynamics"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/news_dynamics_hint"
+                    android:text="@string/more_section_tools"
                     android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
 
                 <LinearLayout
-                    android:id="@+id/newsDynamics"
+                    android:id="@+id/moreTools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical" />
 
-                <!--
-                  隐藏的 WebView：只用来抓官方 B 站动态（页面自己发的请求带着 B 站下发的风控 cookie），
-                  用户看到的始终是原生排版的列表。
-                -->
-                <FrameLayout
-                    android:id="@+id/newsBiliContainer"
-                    android:layout_width="1dp"
-                    android:layout_height="1dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/more_section_other"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/moreOther"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/moreVersion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="12sp" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
-            </FrameLayout>
-        </LinearLayout>
 
         <!--
           旅行工具：直接内嵌米游社官方工具页（不新开 Activity）。
-          WebView 常驻在布局里，切页签只切换可见性，网页状态不会丢。
+          从「更多」进入，WebView 常驻在布局里，切页只切换可见性，网页状态不会丢。
         -->
         <FrameLayout
             android:id="@+id/toolsWebContainer"
@@ -363,7 +441,7 @@
         </FrameLayout>
 
         <!--
-          手表同步：**页内内容**（Fragment）。从底部栏切过来时只切可见性 + 淡入上移动画，
+          手表同步：**页内内容**（Fragment）。从「更多」进来时只切可见性 + 淡入上移动画，
           不再像以前那样 startActivity 直接拉一个新界面。
         -->
         <androidx.fragment.app.FragmentContainerView

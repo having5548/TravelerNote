@@ -35,6 +35,9 @@ class ToolsWeb(
 ) {
 
     companion object {
+        /** 上一次注册的返回键回调；重复进入工具页时先摘掉，避免回调堆积。 */
+        private var registeredBack: androidx.activity.OnBackPressedCallback? = null
+
         /** 米游社「旅行工具」页面（原神 tab）。 */
         const val TOOLBOX_URL =
             "https://webstatic.mihoyo.com/bbs/event/e20200511toolbox/index.html?game_biz=ys_cn"
@@ -111,23 +114,26 @@ class ToolsWeb(
             }
         }
 
-        // 返回键 / 侧滑返回：优先网页后退，退到底再回首页页签
-        activity.onBackPressedDispatcher.addCallback(
-            activity,
-            object : androidx.activity.OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    if (binding.toolsWebContainer.visibility != View.VISIBLE) {
-                        activity.finish()
-                        return
-                    }
-                    if (binding.toolsWeb.canGoBack()) {
-                        binding.toolsWeb.goBack()
-                    } else {
-                        binding.bottomNav.selectedItemId = R.id.tab_home
-                    }
+        // 返回键 / 侧滑返回：优先网页后退，退到底再回「更多」（旅行工具的上一级）
+        registeredBack?.isEnabled = false
+        val back = object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.toolsWebContainer.visibility != View.VISIBLE) {
+                    // 不在工具页时把自己摘掉再分发，避免又回到本回调里死循环
+                    isEnabled = false
+                    activity.onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                    return
+                }
+                if (binding.toolsWeb.canGoBack()) {
+                    binding.toolsWeb.goBack()
+                } else {
+                    binding.bottomNav.selectedItemId = R.id.tab_more
                 }
             }
-        )
+        }
+        registeredBack = back
+        activity.onBackPressedDispatcher.addCallback(activity, back)
     }
 
     /** mihoyobbs:// 深链在应用内消化，保持"就在这里"的体验。 */

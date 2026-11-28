@@ -58,17 +58,18 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17.0.4.1"
 .\gradlew.bat assembleRelease
 ```
 
-打包完成后 `copyReleaseApkToRepo` 会自动把签名包复制到仓库根目录的 `apk/`：
+打包完成后 `copyReleaseApkToRepo` 会自动把签名包复制到**工作区根目录（项目目录的上一级）的 `apk-release/`**，项目目录内不再保留产物：
 
 | 位置 | 说明 |
 | --- | --- |
 | `app/build/outputs/apk/release/app-release.apk` | Gradle 原始产物（已签名、已混淆裁剪） |
-| `apk/app-release.apk` | 自动复制出来的分发用 APK |
+| `../apk-release/app-release.apk` | 自动复制出来的分发用 APK |
+| `../apk-release/TravelerNote-v1.1.19.apk` | 带版本号的历史留存包（每个版本都留） |
 
 校验签名：
 
 ```powershell
-& "$env:ANDROID_SDK\build-tools\34.0.0\apksigner.bat" verify --print-certs apk\app-release.apk
+& "$env:ANDROID_SDK\build-tools\34.0.0\apksigner.bat" verify --print-certs ..\apk-release\app-release.apk
 ```
 
 不要把 `release.keystore`、`keystore.properties` 和口令提交到公开仓库（`.gitignore` 已排除）。

@@ -42,7 +42,19 @@ data class NewsCardPool(
     val poolStatus: Int,
     val countdownSeconds: Int,
     val items: List<PoolItem>
-)
+) {
+    /**
+     * 服务端给的开池状态：true 进行中 / false 未开始 / null 接口没给。
+     * 集录祈愿的 start_timestamp 有时是整期区间的起点，按本地时间算容易误判，
+     * 能用服务端状态就优先用它。
+     */
+    val serverOngoing: Boolean?
+        get() = when (poolStatus) {
+            2 -> true
+            1 -> false
+            else -> null
+        }
+}
 
 data class ActCalendarResult(
     val acts: List<NewsAct>,
@@ -153,10 +165,24 @@ fun parseActCalendar(raw: String): ActCalendarResult {
             ?: return ActCalendarResult(emptyList(), emptyList(), 0, message)
 
         val acts = parseActs(data)
+        // 卡池：除三份主列表，接口还会给 selected_*（当期选中的池子，集录祈愿尤其常见），
+        // 漏读会让「明明开着却看不到」。按 pool_id / 池名去重后合并。
         val pools = ArrayList<NewsCardPool>()
-        pools.addAll(parsePools(data.optJSONArray("avatar_card_pool_list"), 1))
-        pools.addAll(parsePools(data.optJSONArray("weapon_card_pool_list"), 2))
-        pools.addAll(parsePools(data.optJSONArray("mixed_card_pool_list"), 3))
+        val keys = arrayOf(
+            "avatar_card_pool_list" to 1,
+            "weapon_card_pool_list" to 2,
+            "mixed_card_pool_list" to 3,
+            "selected_avatar_card_pool_list" to 1,
+            "selected_mixed_card_pool_list" to 3
+        )
+        for ((key, type) in keys) {
+            for (pool in parsePools(data.optJSONArray(key), type)) {
+                val dup = pools.any { old ->
+                    (pool.poolId != 0 && old.poolId == pool.poolId) || old.poolName == pool.poolName
+                }
+                if (!dup) pools.add(pool)
+            }
+        }
         ActCalendarResult(acts, pools, 0, message)
     } catch (e: Exception) {
         ActCalendarResult(emptyList(), emptyList(), -1, "响应解析失败")

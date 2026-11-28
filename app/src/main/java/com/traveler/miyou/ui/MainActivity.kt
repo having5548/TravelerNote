@@ -85,14 +85,39 @@ class MainActivity : AppCompatActivity() {
     private lateinit var settings: SettingsStore
     private lateinit var adapter: NoteAdapter
 
-    /** 抓官方 B 站动态用的隐藏 WebView（见 BiliDynamicWeb）。 */
-    private lateinit var biliWeb: BiliDynamicWeb
+    /** 资讯分类胶囊：0 游戏公告 / 1 游戏进行活动 / 2 当前进行卡池 / 3 千星奇域活动 / 4 其他。 */
+    private var newsFilter = 0
 
-    /** 资讯来源：0 官方 / 1 B站。 */
-    private var newsSource = 0
+    /** 代码里改底部选中项时把监听器挡掉，否则会被当成用户点页签而重复切页。 */
+    private var navSyncing = false
 
-    /** B站动态上次抓取成功的时间（切来源时不重复抓）。 */
-    private var biliLoadedAt = 0L
+    /** 最近一次拉到的活动 / 卡池 / 公告，切换胶囊时直接重排，不再重新请求。 */
+    private var lastActs: List<com.traveler.miyou.net.NewsAct> = emptyList()
+    private var lastPools: List<com.traveler.miyou.net.NewsCardPool> = emptyList()
+    private var lastActsError: String? = null
+    private var lastPoolsError: String? = null
+
+    /**
+     * 页面栈：一级页 = 底部四个页签（首页 / 我的角色 / 游戏资讯 / 更多），
+     * 二级页 = 从「更多」里点进去的旅行工具、手表同步、祈愿分析。
+     * 返回键 / 右滑统一走 [goBack]：二级页退栈，一级页回首页，首页再退就退出应用。
+     */
+    private enum class Page { HOME, CHARACTERS, NEWS, MORE, TOOLS, WATCH }
+
+    private var currentPage = Page.HOME
+    private val pageStack = java.util.ArrayDeque<Page>()
+
+    /** 边缘右滑返回：只认从左边缘起手的横向滑动，避免和列表/网页的横滑打架。 */
+    private var swipeDownX = 0f
+    private var swipeDownY = 0f
+    private var swipeTracking = false
+    private var swipeFired = false
+    private val swipeThreshold by lazy {
+        (resources.displayMetrics.density * 64).toInt()
+    }
+    private val swipeEdge by lazy {
+        (resources.displayMetrics.density * 28).toInt()
+    }
 
     /** 公告详情打开时的返回键回调（详情是同一页里的覆盖层，不是新 Activity）。 */
     private var noticeBackCallback: androidx.activity.OnBackPressedCallback? = null
@@ -145,18 +170,8 @@ class MainActivity : AppCompatActivity() {
 
         store = CookieStore(this)
         settings = SettingsStore(this)
-        // 右上角设置入口（对标 Shizuku：设置不再是底部页签）
-        binding.toolbar.inflateMenu(R.menu.main_menu)
-        // 菜单图标是矢量里写死的白色：先按当前背景算一次对比色（浅色壁纸下要变深色才看得见）
+        // 设置只保留「更多」页入口，顶栏不再放齿轮图标
         ThemeHelper.applyToolbarContent(this)
-        binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_settings) {
-                startActivity(Intent(this, SettingsActivity::class.java))
-                true
-            } else {
-                false
-            }
-        }
         // 保活自愈：应用每次被打开时，只要开关是开的而服务没跑，就补起来
         restoreWatchSync()
 
@@ -173,46 +188,53 @@ class MainActivity : AppCompatActivity() {
         binding.charRefresh.setOnClickListener { loadCharacters() }
         // 游戏资讯手动刷新
         binding.newsRefresh.setOnClickListener { loadNews(force = true) }
-        biliWeb = BiliDynamicWeb(this, binding.newsBiliContainer)
 
-        // 资讯来源切换：官方 / B站（iOS 风格分段控件，选中态在代码里画）
-        binding.srcOfficial.setOnClickListener { selectNewsSource(0) }
-        binding.srcBili.setOnClickListener { selectNewsSource(1) }
+        // 资讯分类胶囊（游戏公告 / 游戏进行活动 / 当前进行卡池 / 千星奇域活动 / 其他）
+        binding.chipNotice.setOnClickListener { selectNewsFilter(0) }
+        binding.chipAct.setOnClickListener { selectNewsFilter(1) }
+        binding.chipPool.setOnClickListener { selectNewsFilter(2) }
+        binding.chipQiandeng.setOnClickListener { selectNewsFilter(3) }
+        binding.chipOther.setOnClickListener { selectNewsFilter(4) }
+
+        buildMorePage()
+
+        // 返回键：二级页退栈 → 一级页回首页 → 首页再返回就交出应用（系统默认行为）
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (!goBack()) finish()
+                }
+            }
+        )
 
         // 多账号：到期就统一刷新一次所有账号的凭证，避免长期不用导致 cookie 失效
         com.traveler.miyou.store.AccountRefresher.refreshIfDue(this, lifecycleScope)
 
         binding.bottomNav.setOnItemSelectedListener { item ->
+            if (navSyncing) return@setOnItemSelectedListener true
             when (item.itemId) {
                 R.id.tab_characters -> {
-                    showCharactersPage()
+                    navigateTo(Page.CHARACTERS)
                     true
                 }
                 R.id.tab_news -> {
-                    showNewsPage()
+                    navigateTo(Page.NEWS)
                     true
                 }
-                R.id.tab_tools -> {
-                    showToolsPage()
-                    true
-                }
-                R.id.tab_watch -> {
-                    // 手表同步是**页内内容**（Fragment），不再 startActivity 拉一个新界面
-                    showWatchPage()
+                R.id.tab_more -> {
+                    navigateTo(Page.MORE)
                     true
                 }
                 else -> {
-                    showHomePage()
+                    navigateTo(Page.HOME)
                     true
                 }
             }
         }
-        // 已经在手表同步页时再点一次：刷新一次连接状态
+        // 已经在「更多」时再点一次：滚回顶部（页签重复点击的常见预期）
         binding.bottomNav.setOnItemReselectedListener { item ->
-            if (item.itemId == R.id.tab_watch) {
-                (supportFragmentManager.findFragmentById(R.id.watchPage) as? WatchSyncFragment)
-                    ?.onPageShown()
-            }
+            if (item.itemId == R.id.tab_more) binding.morePage.smoothScrollTo(0, 0)
         }
 
         // 首次进入先走引导页（免责声明 + 隐私政策，需手动输入同意语）
@@ -230,9 +252,10 @@ class MainActivity : AppCompatActivity() {
 
         // 通知栏点进来可能直接落在手表同步页
         if (intent?.getStringExtra(EXTRA_PAGE) == PAGE_WATCH) {
-            binding.bottomNav.selectedItemId = R.id.tab_watch
+            navigateTo(Page.MORE)
+            pushPage(Page.WATCH)
         } else {
-            showHomePage()
+            navigateTo(Page.HOME)
             refreshHome()
         }
         showLastCrash()
@@ -271,13 +294,77 @@ class MainActivity : AppCompatActivity() {
         binding.root.setPadding(0, top, 0, 0)
     }
 
-    private fun showHomePage() {
-        hideNoticeOverlay()
-        binding.recycler.visibility = View.VISIBLE
+    // ---------------- 页面切换与返回 ----------------
+
+    /** 一级页（底部页签）：切换时清空二级页栈。 */
+    private fun navigateTo(page: Page) {
+        pageStack.clear()
+        showPage(page)
+    }
+
+    /** 二级页（从「更多」点进去）：把当前页压栈，返回时退回来。 */
+    private fun pushPage(page: Page) {
+        pageStack.push(currentPage)
+        showPage(page)
+    }
+
+    private fun showPage(page: Page) {
+        currentPage = page
+        when (page) {
+            Page.HOME -> showHomePage()
+            Page.CHARACTERS -> showCharactersPage()
+            Page.NEWS -> showNewsPage()
+            Page.MORE -> showMorePage()
+            Page.TOOLS -> showToolsPage()
+            Page.WATCH -> showWatchPage()
+        }
+        // 二级页时底部页签仍停在「更多」上，返回时视觉连贯
+        val tabId = when (page) {
+            Page.HOME -> R.id.tab_home
+            Page.CHARACTERS -> R.id.tab_characters
+            Page.NEWS -> R.id.tab_news
+            Page.MORE, Page.TOOLS, Page.WATCH -> R.id.tab_more
+        }
+        if (binding.bottomNav.selectedItemId != tabId) {
+            navSyncing = true
+            binding.bottomNav.selectedItemId = tabId
+            navSyncing = false
+        }
+    }
+
+    /**
+     * 返回上一级：公告详情覆盖层 → 二级页退栈 → 一级页回首页 → 返回 false 表示已在首页。
+     */
+    private fun goBack(): Boolean {
+        if (noticeOverlay?.visibility == View.VISIBLE) {
+            closeNotice()
+            return true
+        }
+        if (pageStack.isNotEmpty()) {
+            showPage(pageStack.pop())
+            return true
+        }
+        if (currentPage != Page.HOME) {
+            showPage(Page.HOME)
+            return true
+        }
+        return false
+    }
+
+    /** 所有页面容器先全部藏起来，之后由具体页打开自己那一块。 */
+    private fun hideAllPages() {
+        binding.recycler.visibility = View.GONE
         binding.charactersScroll.visibility = View.GONE
         binding.newsPage.visibility = View.GONE
+        binding.morePage.visibility = View.GONE
         binding.toolsWebContainer.visibility = View.GONE
         binding.watchPage.visibility = View.GONE
+    }
+
+    private fun showHomePage() {
+        hideNoticeOverlay()
+        hideAllPages()
+        binding.recycler.visibility = View.VISIBLE
         binding.toolbar.visibility = View.VISIBLE
         ThemeHelper.applyToolbarContent(this)
         binding.toolbar.title = getString(R.string.app_name)
@@ -286,11 +373,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showCharactersPage() {
         hideNoticeOverlay()
-        binding.recycler.visibility = View.GONE
+        hideAllPages()
         binding.charactersScroll.visibility = View.VISIBLE
-        binding.newsPage.visibility = View.GONE
-        binding.toolsWebContainer.visibility = View.GONE
-        binding.watchPage.visibility = View.GONE
         binding.toolbar.visibility = View.VISIBLE
         ThemeHelper.applyToolbarContent(this)
         binding.toolbar.title = getString(R.string.tab_characters)
@@ -298,52 +382,210 @@ class MainActivity : AppCompatActivity() {
         applyRootTopInset(false)
     }
 
-    /** 游戏资讯：顶部切换来源（官方 / B站）。 */
+    /** 游戏资讯：顶部胶囊切换分类（公告 / 活动 / 卡池 / 千星奇域 / 其他）。 */
     private fun showNewsPage() {
         hideNoticeOverlay()
-        binding.recycler.visibility = View.GONE
-        binding.charactersScroll.visibility = View.GONE
+        hideAllPages()
         binding.newsPage.visibility = View.VISIBLE
-        binding.toolsWebContainer.visibility = View.GONE
-        binding.watchPage.visibility = View.GONE
         binding.toolbar.visibility = View.VISIBLE
         ThemeHelper.applyToolbarContent(this)
         binding.toolbar.title = getString(R.string.tab_news)
         applyRootTopInset(false)
-        applyNewsSource()
+        renderNewsChips()
+        renderNewsSections()
+        loadNews(force = false)
     }
 
-    private fun selectNewsSource(index: Int) {
-        if (newsSource == index) return
-        newsSource = index
-        applyNewsSource()
+    /** 更多：工具 / 其他两组的入口列表。 */
+    private fun showMorePage() {
+        hideNoticeOverlay()
+        hideAllPages()
+        binding.morePage.visibility = View.VISIBLE
+        binding.toolbar.visibility = View.VISIBLE
+        ThemeHelper.applyToolbarContent(this)
+        binding.toolbar.title = getString(R.string.tab_more)
+        applyRootTopInset(false)
+        binding.moreVersion.text = getString(
+            R.string.more_version_fmt,
+            appVersionName(),
+            appVersionCode()
+        )
     }
 
-    /** 按当前来源显示对应容器，并（首次或过期时）加载数据。 */
-    private fun applyNewsSource() {
-        renderSourceSelector()
-        binding.newsScroll.visibility = if (newsSource == 0) View.VISIBLE else View.GONE
-        binding.newsBiliScroll.visibility = if (newsSource == 1) View.VISIBLE else View.GONE
-        when (newsSource) {
-            0 -> loadNews(force = false)
-            else -> loadBiliDynamics(force = false)
+    /** 当前版本名（读 PackageManager，避免依赖 BuildConfig 的生成开关）。 */
+    private fun appVersionName(): String = runCatching {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+    }.getOrDefault("")
+
+    /** 当前 versionCode。 */
+    private fun appVersionCode(): Int = runCatching {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        @Suppress("DEPRECATION")
+        info.versionCode
+    }.getOrDefault(0)
+
+    /** 往「更多」里塞一行入口。 */
+    private fun addMoreEntry(
+        container: android.widget.LinearLayout,
+        icon: Int,
+        title: String,
+        desc: String,
+        onClick: () -> Unit
+    ) {
+        val item = com.traveler.miyou.databinding.ItemMoreEntryBinding
+            .inflate(layoutInflater, container, false)
+        item.entryIcon.setImageResource(icon)
+        item.entryTitle.text = title
+        item.entryDesc.text = desc
+        item.root.setOnClickListener { onClick() }
+        container.addView(item.root)
+    }
+
+    private fun buildMorePage() {
+        val tools = binding.moreTools
+        val other = binding.moreOther
+        tools.removeAllViews()
+        other.removeAllViews()
+
+        addMoreEntry(
+            tools, R.drawable.ic_tools, getString(R.string.tab_tools),
+            getString(R.string.more_tools_desc)
+        ) { pushPage(Page.TOOLS) }
+
+        addMoreEntry(
+            tools, R.drawable.ic_gacha, getString(R.string.gacha_title),
+            getString(R.string.more_gacha_desc)
+        ) { startActivity(android.content.Intent(this, GachaActivity::class.java)) }
+
+        addMoreEntry(
+            other, R.drawable.ic_watch, getString(R.string.watch_title),
+            getString(R.string.more_watch_desc)
+        ) { pushPage(Page.WATCH) }
+
+        addMoreEntry(
+            other, R.drawable.ic_settings, getString(R.string.settings_title),
+            getString(R.string.more_settings_desc)
+        ) { startActivity(android.content.Intent(this, SettingsActivity::class.java)) }
+
+        addMoreEntry(
+            other, R.drawable.ic_github, "GitHub", getString(R.string.more_github_desc)
+        ) { openSiteInApp("GitHub", "https://github.com/having5548/TravelerNote") }
+    }
+
+    /** 资讯胶囊的选中态（和以前的分段控件一样：无描边，选中态画底色）。 */
+    private fun renderNewsChips() {
+        val primary = themedColor(android.R.attr.textColorPrimary, 0xFF1F2430.toInt())
+        val secondary = themedColor(android.R.attr.textColorSecondary, 0xFF8A93A6.toInt())
+        val chips = arrayOf(
+            binding.chipNotice, binding.chipAct, binding.chipPool,
+            binding.chipQiandeng, binding.chipOther
+        )
+        chips.forEachIndexed { index, chip ->
+            val on = index == newsFilter
+            chip.setBackgroundResource(if (on) R.drawable.seg_thumb_bg else 0)
+            chip.setTextColor(if (on) primary else secondary)
+            chip.setTypeface(
+                null,
+                if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
+            )
         }
     }
 
+    private fun selectNewsFilter(index: Int) {
+        if (newsFilter == index) return
+        newsFilter = index
+        renderNewsChips()
+        renderNewsSections()
+    }
+
+    /** 按当前胶囊把三个列表摆出来：只显示一类，其余藏起来。 */
+    private fun renderNewsSections() {
+        val filter = newsFilter
+        binding.newsSectionActs.visibility = if (filter == 1) View.VISIBLE else View.GONE
+        binding.newsSectionPools.visibility = if (filter == 2) View.VISIBLE else View.GONE
+        binding.newsSectionNotices.visibility =
+            if (filter == 0 || filter == 3 || filter == 4) View.VISIBLE else View.GONE
+        binding.newsActs.visibility = if (filter == 1) View.VISIBLE else View.GONE
+        binding.newsPools.visibility = if (filter == 2) View.VISIBLE else View.GONE
+        binding.newsNotices.visibility =
+            if (filter == 0 || filter == 3 || filter == 4) View.VISIBLE else View.GONE
+        binding.newsEmptyHint.visibility = View.GONE
+
+        when (filter) {
+            1 -> {
+                binding.newsActs.removeAllViews()
+                if (lastActs.isEmpty()) {
+                    binding.newsActs.addView(
+                        statusView(lastActsError ?: getString(R.string.news_no_act))
+                    )
+                } else {
+                    renderActs(lastActs)
+                }
+            }
+            2 -> {
+                binding.newsPools.removeAllViews()
+                if (lastPools.isEmpty()) {
+                    binding.newsPools.addView(
+                        statusView(lastPoolsError ?: getString(R.string.news_no_pool))
+                    )
+                } else {
+                    renderPools(lastPools)
+                }
+            }
+            3 -> renderFilteredNotices(onlyQiandeng = true)
+            4 -> renderFilteredNotices(onlyQiandeng = false)
+            else -> {
+                binding.newsNotices.removeAllViews()
+                val ann = lastAnnouncement
+                if (ann == null) {
+                    binding.newsNotices.addView(statusView(getString(R.string.news_no_notice)))
+                } else {
+                    renderNotices(ann)
+                }
+            }
+        }
+    }
+
+    /** 公告里的日期展示用同一个判断：type == 1 且有起止时间才算「活动公告」。 */
+    private fun isActivityNotice(n: com.traveler.miyou.net.NewsNotice): Boolean =
+        n.type == 1 && n.startMs > 0 && n.endMs > 0
+
     /**
-     * 分段控件的选中态：选中的那块画成白色胶囊 + 主文字色，未选中的透明 + 次要文字色。
-     * 全程无描边 —— 之前用 Material 的 outlined 按钮会在外面围一圈方框。
+     * 千星奇域 / 其他：公告没有独立的分类字段，只能按内容归组。
+     * 千星奇域是原神内置的 UGC 玩法（千星沙箱 / 颂愿 / 纪游 / 奇匠），按关键词捞。
      */
-    private fun renderSourceSelector() {
-        val primary = themedColor(android.R.attr.textColorPrimary, 0xFF1F2430.toInt())
-        val secondary = themedColor(android.R.attr.textColorSecondary, 0xFF8A93A6.toInt())
-        val official = newsSource == 0
-        binding.srcOfficial.setBackgroundResource(if (official) R.drawable.seg_thumb_bg else 0)
-        binding.srcOfficial.setTextColor(if (official) primary else secondary)
-        binding.srcOfficial.setTypeface(null, if (official) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-        binding.srcBili.setBackgroundResource(if (official) 0 else R.drawable.seg_thumb_bg)
-        binding.srcBili.setTextColor(if (official) secondary else primary)
-        binding.srcBili.setTypeface(null, if (official) android.graphics.Typeface.NORMAL else android.graphics.Typeface.BOLD)
+    private fun renderFilteredNotices(onlyQiandeng: Boolean) {
+        binding.newsNotices.removeAllViews()
+        val ann = lastAnnouncement
+        if (ann == null || !ann.ok) {
+            binding.newsNotices.addView(statusView(getString(R.string.news_no_notice)))
+            return
+        }
+        val keywords = arrayOf("千星奇域", "奇域", "奇匠", "沙箱", "颂愿", "纪游")
+        val matched = ann.groups.flatMap { it.notices }.filter { n ->
+            val text = n.title + " " + n.subtitle + " " + n.typeLabel
+            val hit = keywords.any { text.contains(it) }
+            if (onlyQiandeng) hit else !hit && !isActivityNotice(n)
+        }
+        if (matched.isEmpty()) {
+            binding.newsNotices.addView(
+                statusView(
+                    getString(
+                        if (onlyQiandeng) R.string.news_qiandeng_empty else R.string.news_other_empty
+                    )
+                )
+            )
+            return
+        }
+        for (n in matched) {
+            val item = com.traveler.miyou.databinding.ItemNewsNoticeBinding
+                .inflate(layoutInflater, binding.newsNotices, false)
+            item.title.text = n.title
+            item.tag.text = n.typeLabel.ifBlank { "公告" }
+            item.meta.text = n.subtitle
+            item.card.setOnClickListener { openNotice(n) }
+            binding.newsNotices.addView(item.root)
+        }
     }
 
     /** 读取主题里的颜色（`?android:attr/textColorXxx`），拿不到就用兜底值。 */
@@ -354,32 +596,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 旅行工具：把米游社官方工具页内嵌在本页签里，**隐藏工具栏并连状态栏一起覆盖**；
-     * 每次点击页签都会重新加载入口页（见 ToolsWeb.show）；
-     * 返回键 / 侧滑返回由 ToolsWeb 注册的回调接管（网页后退 → 退到底回首页）。
+     * 旅行工具：把米游社官方工具页内嵌在本页里，**隐藏工具栏并连状态栏一起覆盖**；
+     * 每次点进来都会重新加载入口页（见 ToolsWeb.show）；
+     * 返回键 / 侧滑返回由 ToolsWeb 注册的回调接管（网页后退 → 退到底回「更多」）。
      */
     private fun showToolsPage() {
         hideNoticeOverlay()
-        binding.recycler.visibility = View.GONE
-        binding.charactersScroll.visibility = View.GONE
-        binding.newsPage.visibility = View.GONE
-        binding.watchPage.visibility = View.GONE
+        hideAllPages()
         binding.toolsWebContainer.visibility = View.VISIBLE
         binding.toolbar.visibility = View.GONE
         applyRootTopInset(true)
         ToolsWeb(this, binding, store).show()
     }
 
-    /**
-     * 手表同步页：**页内内容**，从底部栏或通知进来。
-     * 切换时做一次淡入 + 轻微上移，避免像以前那样硬拉一个新界面。
-     */
+    /** 手表同步页：**页内内容**，从「更多」或通知进来。 */
     private fun showWatchPage() {
         hideNoticeOverlay()
-        binding.recycler.visibility = View.GONE
-        binding.charactersScroll.visibility = View.GONE
-        binding.newsPage.visibility = View.GONE
-        binding.toolsWebContainer.visibility = View.GONE
+        hideAllPages()
         binding.watchPage.visibility = View.VISIBLE
         binding.toolbar.visibility = View.VISIBLE
         ThemeHelper.applyToolbarContent(this)
@@ -402,11 +635,42 @@ class MainActivity : AppCompatActivity() {
         page.animate().alpha(1f).translationY(0f).setDuration(180L).start()
     }
 
+    /**
+     * 边缘右滑返回：只认从左边缘起手的横向滑动（28dp 内起手、横向 64dp 以上），
+     * 避免和列表纵向滚动、旅行工具网页里的横滑打架。首页再右滑就退出应用。
+     */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                swipeDownX = ev.x
+                swipeDownY = ev.y
+                swipeTracking = ev.x <= swipeEdge
+                swipeFired = false
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (swipeTracking && !swipeFired) {
+                    val dx = ev.x - swipeDownX
+                    val dy = kotlin.math.abs(ev.y - swipeDownY)
+                    if (dx > swipeThreshold && dy < dx) {
+                        swipeFired = true
+                        swipeTracking = false
+                        if (!goBack()) finish()
+                        return true
+                    }
+                }
+            }
+            android.view.MotionEvent.ACTION_UP,
+            android.view.MotionEvent.ACTION_CANCEL -> swipeTracking = false
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getStringExtra(EXTRA_PAGE) == PAGE_WATCH) {
-            binding.bottomNav.selectedItemId = R.id.tab_watch
+            navigateTo(Page.MORE)
+            pushPage(Page.WATCH)
         }
     }
 
@@ -423,9 +687,6 @@ class MainActivity : AppCompatActivity() {
         noticeOverlay = null
         noticeToolbar = null
         noticeProgress = null
-        if (::biliWeb.isInitialized) {
-            biliWeb.destroy()
-        }
         super.onDestroy()
     }
 
@@ -592,17 +853,25 @@ class MainActivity : AppCompatActivity() {
                             getColor(R.color.resin)
                         )
                     )
-                    // 洞天宝钱：接口的 max_home_coin 目前只给**初始**上限 300，升级洞天仙力后
-                    // 真实上限更高（300/600/900/1200/…）。所以只有接口确实报了 >300 的上限时
-                    // 才显示 "/max" 和"回满/已满"，否则只报当前数量——不能拿 300 当上限冤枉人。
+                    // 洞天宝钱：接口的 max_home_coin 只给**初始**上限 300，升级洞天仙力后真实上限
+                    // 更高（300/600/900/1200/…）。而且宝钱没满时接口也可能把
+                    // home_coin_recovery_time 回 0 —— 旧写法直接把它当「已回满」，于是
+                    // 「上限 900、实际 200 多」也会显示已回满。现在只认算术：
+                    // 当前 >= 上限才算满；没满就显示约几点回满，时间缺失就留空。
                     val coinCapKnown = note.maxHomeCoin > HOME_COIN_BASE_CAP
+                    val coinFull = coinCapKnown && note.currentHomeCoin >= note.maxHomeCoin
                     items.add(
                         HomeItem.Note(
                             R.drawable.ic_home_coin,
                             getString(R.string.home_coin),
                             if (coinCapKnown) "${note.currentHomeCoin} / ${note.maxHomeCoin}"
                             else "${note.currentHomeCoin}",
-                            if (coinCapKnown) resinFullText(note.homeCoinRecoveryTime) else "",
+                            when {
+                                !coinCapKnown -> ""
+                                coinFull -> getString(R.string.resin_full)
+                                note.homeCoinRecoveryTime > 0 -> resinFullText(note.homeCoinRecoveryTime)
+                                else -> ""
+                            },
                             getColor(R.color.coin)
                         )
                     )
@@ -1306,89 +1575,49 @@ class MainActivity : AppCompatActivity() {
     private fun loadNews(force: Boolean) {
         if (!force && System.currentTimeMillis() - lastNewsAt < NEWS_INTERVAL_MS) return
         binding.newsUpdated.text = getString(R.string.news_loading)
-        binding.newsActs.removeAllViews()
-        binding.newsActs.addView(statusView(getString(R.string.news_loading)))
-        binding.newsPools.removeAllViews()
         binding.newsNotices.removeAllViews()
+        binding.newsNotices.addView(statusView(getString(R.string.news_loading)))
 
         lifecycleScope.launch {
             // 1) 活动日历 + UP 池（需要登录态与角色 uid）
+            var acts: List<com.traveler.miyou.net.NewsAct> = emptyList()
+            var pools: List<com.traveler.miyou.net.NewsCardPool> = emptyList()
+            var actError: String? = null
             try {
                 val r = loadActCalendarWithCaptcha()
-                binding.newsActs.removeAllViews()
-                binding.newsPools.removeAllViews()
                 when {
-                    r == null -> {
-                        val text = getString(R.string.news_need_login)
-                        binding.newsActs.addView(statusView(text))
-                        binding.newsPools.addView(statusView(text))
-                    }
-                    !r.ok -> {
-                        val text = newsErrorText(r.retcode, r.message)
-                        binding.newsActs.addView(statusView(text))
-                        binding.newsPools.addView(statusView(text))
-                    }
+                    r == null -> actError = getString(R.string.news_need_login)
+                    !r.ok -> actError = newsErrorText(r.retcode, r.message)
                     else -> {
-                        renderActs(r.acts)
-                        renderPools(r.pools)
+                        acts = r.acts
+                        pools = r.pools
                     }
                 }
             } catch (e: Exception) {
-                binding.newsActs.removeAllViews()
-                binding.newsActs.addView(statusView(getString(R.string.news_fail)))
-                binding.newsPools.removeAllViews()
-                binding.newsPools.addView(statusView(getString(R.string.news_fail)))
+                actError = getString(R.string.news_fail)
             }
+            lastActs = acts
+            lastPools = pools
+            lastActsError = actError
+            lastPoolsError = actError
 
             // 2) 游戏公告（与米哈游启动器同源，无需登录）
             try {
-                val ann = withContext(Dispatchers.IO) {
+                lastAnnouncement = withContext(Dispatchers.IO) {
                     com.traveler.miyou.net.fetchAnnouncements(store.roleRegion() ?: "cn_gf01")
                 }
-                binding.newsNotices.removeAllViews()
-                renderNotices(ann)
             } catch (e: Exception) {
-                binding.newsNotices.removeAllViews()
-                binding.newsNotices.addView(statusView(getString(R.string.news_fail)))
+                lastAnnouncement = null
             }
 
+            if (isFinishing || isDestroyed) return@launch
             lastNewsAt = System.currentTimeMillis()
             binding.newsUpdated.text = getString(R.string.news_updated, fmtDateTime(lastNewsAt))
+            // 三个列表都存下来了，按当前胶囊重排一次即可（切胶囊不再重新请求）
+            renderNewsSections()
         }
     }
 
-    /**
-     * B站来源：先用隐藏 WebView 抓官方动态页的数据（页面自己的请求带 B 站下发的风控 cookie），
-     * 抓不到再退回官方投稿 + 专栏（客户端接口，无需登录）。
-     */
-    private fun loadBiliDynamics(force: Boolean) {
-        if (!force && biliLoadedAt > 0L && System.currentTimeMillis() - biliLoadedAt < NEWS_INTERVAL_MS) return
-        binding.newsDynamics.removeAllViews()
-        binding.newsDynamics.addView(statusView(getString(R.string.news_loading)))
-        biliWeb.capture { raw ->
-            if (isFinishing || isDestroyed) return@capture
-            lifecycleScope.launch {
-                val captured = if (raw != null) {
-                    withContext(Dispatchers.IO) {
-                        com.traveler.miyou.net.parseCapturedDynamics(raw)
-                    }
-                } else {
-                    null
-                }
-                val dyn = if (captured != null && captured.ok && captured.items.isNotEmpty()) {
-                    captured
-                } else {
-                    withContext(Dispatchers.IO) {
-                        com.traveler.miyou.net.fetchOfficialBiliContent()
-                    }
-                }
-                if (isFinishing || isDestroyed) return@launch
-                biliLoadedAt = System.currentTimeMillis()
-                binding.newsDynamics.removeAllViews()
-                renderDynamics(dyn)
-            }
-        }
-    }
 
     private fun newsErrorText(retcode: Int, message: String): String = when {
         retcode == 5003 -> getString(R.string.characters_risk)
@@ -1432,6 +1661,22 @@ class MainActivity : AppCompatActivity() {
             )
             else -> getString(
                 if (prefix) R.string.news_start_in_hours else R.string.news_left_hours,
+                hours.coerceAtLeast(1)
+            )
+        }
+    }
+
+    /** 服务端直接给了剩余秒数（countdown_seconds）时用它，比按接口时间戳本地算准。 */
+    private fun fxCountdownSeconds(seconds: Int, upcoming: Boolean): String {
+        if (seconds <= 0) return getString(R.string.news_status_finished)
+        val days = seconds / 86_400
+        val hours = seconds / 3_600
+        return when {
+            days >= 1 -> getString(
+                if (upcoming) R.string.news_start_in_days else R.string.news_left_days, days
+            )
+            else -> getString(
+                if (upcoming) R.string.news_start_in_hours else R.string.news_left_hours,
                 hours.coerceAtLeast(1)
             )
         }
@@ -1489,12 +1734,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderPools(pools: List<com.traveler.miyou.net.NewsCardPool>) {
         val now = System.currentTimeMillis()
-        // 与活动一样：只显示**当前正在开启**的池子，官方提前挂上去、还没开始的先不列
+        // 只显示**当前正在开启**的池子。优先用服务端 pool_status（1 未开始 / 2 进行中）：
+        // 集录祈愿的 start_timestamp 常是整期区间起点，按本地时间算容易误判成"没开始"；
+        // 接口没给状态时才退回时间戳判断。
         val list = pools
             .filter { p ->
-                val notEnded = p.endMs == 0L || p.endMs > now
-                val started = p.startMs == 0L || p.startMs <= now
-                notEnded && started
+                p.serverOngoing ?: ((p.endMs == 0L || p.endMs > now) && (p.startMs == 0L || p.startMs <= now))
             }
             .sortedBy { if (it.endMs == 0L) Long.MAX_VALUE else it.endMs }
         if (list.isEmpty()) {
@@ -1506,39 +1751,92 @@ class MainActivity : AppCompatActivity() {
                 .inflate(layoutInflater, binding.newsPools, false)
             item.type.text = com.traveler.miyou.net.cardPoolTypeName(p.poolType)
             item.name.text = p.poolName
-            item.status.text = phaseText(phaseOf(p.startMs, p.endMs))
+            item.status.text = when (p.poolStatus) {
+                1 -> phaseText(1)
+                2 -> phaseText(2)
+                else -> phaseText(phaseOf(p.startMs, p.endMs))
+            }
             item.time.text = getString(
                 R.string.news_time_range, fmtShortTime(p.startMs), fmtShortTime(p.endMs)
             )
-            item.countdown.text = fxCountdown(p.startMs, p.endMs)
-            // 五星角色 / 武器头像 + 名字
-            p.items.take(6).forEach { it ->
-                val box = android.widget.LinearLayout(this).apply {
+            val upcoming = p.startMs > now
+            item.countdown.text = if (p.countdownSeconds > 0) {
+                fxCountdownSeconds(p.countdownSeconds, upcoming)
+            } else {
+                fxCountdown(p.startMs, p.endMs)
+            }
+            // 集录祈愿是角色 + 武器的混合池，官方一次挂十几二十项，前 6 个根本看不全，
+            // 所以它的物品全部列出来（每行 6 个自动换行）并在下面补一行统计；
+            // 普通角色/武器池仍然只列前 6 个，避免卡片过高。
+            val mixed = p.poolType == 3
+            val shown = if (mixed) p.items else p.items.take(6)
+            val boxes = shown.map { poolIconBox(it) }
+            if (boxes.size <= 6) {
+                boxes.forEach { item.icons.addView(it) }
+            } else {
+                val column = android.widget.LinearLayout(this).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
-                    gravity = android.view.Gravity.CENTER_HORIZONTAL
                     layoutParams = android.widget.LinearLayout.LayoutParams(
-                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                     )
                 }
-                val iv = android.widget.ImageView(this).apply {
-                    layoutParams = android.widget.LinearLayout.LayoutParams(dp(48), dp(48))
-                    scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                    contentDescription = null
+                boxes.chunked(6).forEach { row ->
+                    val line = android.widget.LinearLayout(this).apply {
+                        orientation = android.widget.LinearLayout.HORIZONTAL
+                        gravity = android.view.Gravity.CENTER_VERTICAL
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                        )
+                    }
+                    row.forEach { line.addView(it) }
+                    for (k in row.size until 6) {
+                        line.addView(android.view.View(this).apply {
+                            layoutParams = android.widget.LinearLayout.LayoutParams(0, 1, 1f)
+                        })
+                    }
+                    column.addView(line)
                 }
-                val tv = TextView(this).apply {
-                    text = it.name
-                    textSize = 10f
-                    gravity = android.view.Gravity.CENTER
-                    maxLines = 2
-                    setTextColor(getColor(R.color.text_secondary))
-                }
-                box.addView(iv)
-                box.addView(tv)
-                if (it.icon.isNotBlank()) ImageLoader.load(this, it.icon, iv)
-                item.icons.addView(box)
+                item.icons.addView(column)
+            }
+            if (mixed && p.items.isNotEmpty()) {
+                item.summary.visibility = android.view.View.VISIBLE
+                item.summary.text = getString(
+                    R.string.news_pool_mixed_summary, p.items.size, p.items.count { it.rarity == 5 }
+                )
+            } else {
+                item.summary.visibility = android.view.View.GONE
             }
             binding.newsPools.addView(item.root)
         }
+    }
+
+    /** 卡池里的一个物品（头像 + 名字），宽度均分。 */
+    private fun poolIconBox(poolItem: com.traveler.miyou.net.PoolItem): android.view.View {
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        }
+        val iv = android.widget.ImageView(this).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(48), dp(48))
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            contentDescription = null
+        }
+        val tv = TextView(this).apply {
+            text = poolItem.name
+            textSize = 10f
+            gravity = android.view.Gravity.CENTER
+            maxLines = 2
+            setTextColor(getColor(R.color.text_secondary))
+        }
+        box.addView(iv)
+        box.addView(tv)
+        if (poolItem.icon.isNotBlank()) ImageLoader.load(this, poolItem.icon, iv)
+        return box
     }
 
     private fun renderNotices(ann: com.traveler.miyou.net.AnnouncementResult) {
@@ -1601,67 +1899,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderDynamics(dyn: com.traveler.miyou.net.BiliDynamicResult) {
-        if (!dyn.ok || dyn.items.isEmpty()) {
-            binding.newsDynamics.addView(
-                statusView(
-                    if (dyn.ok) getString(R.string.news_empty)
-                    else newsErrorText(dyn.retcode, dyn.message)
-                )
-            )
-            return
-        }
-        dyn.items.take(12).forEach { d ->
-            val item = com.traveler.miyou.databinding.ItemNewsDynamicBinding
-                .inflate(layoutInflater, binding.newsDynamics, false)
-            item.kind.text = d.kind
-            item.time.text = buildString {
-                append(fmtShortTime(d.pubMs))
-                if (d.meta.isNotBlank()) append("  ·  ").append(d.meta)
-            }
-            item.text.text = d.text
-            if (d.text.isBlank()) item.text.visibility = View.GONE
 
-            // 最多 3 张图，点击用哔哩哔哩打开原内容
-            d.images.take(3).forEach { url ->
-                val iv = android.widget.ImageView(this).apply {
-                    layoutParams = android.widget.LinearLayout.LayoutParams(dp(96), dp(96)).apply {
-                        rightMargin = dp(6)
-                    }
-                    scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                    contentDescription = null
-                }
-                ImageLoader.load(this, url, iv, referer = ApiConst.BILI_WWW)
-                iv.setOnClickListener { openBili(d) }
-                item.images.addView(iv)
-            }
-
-            if (d.isVideo) {
-                item.videoRow.visibility = View.VISIBLE
-                item.videoTitle.text = buildString {
-                    append(getString(R.string.news_video_prefix))
-                    if (d.meta.isNotBlank()) append("  ·  ").append(d.meta)
-                    append("  ·  ").append(getString(R.string.news_click_open_web))
-                }
-            }
-
-            item.card.setOnClickListener { openBili(d) }
-            binding.newsDynamics.addView(item.root)
-        }
-    }
-
-    /**
-     * 打开一条 B 站内容：**在应用内**用 WebView 打开对应网页 ——
-     * 不再唤起哔哩哔哩客户端、也不跳系统浏览器。
-     */
-    private fun openBili(d: com.traveler.miyou.net.BiliDynamicItem) {
-        val url = d.webUrl.ifBlank {
-            if (d.bvid.isNotBlank()) "${ApiConst.BILI_WWW}/video/${d.bvid}" else ""
-        }
-        if (url.isBlank()) return
-        val title = if (d.kind.isBlank()) "B站" else "B站 · ${d.kind}"
-        openSiteInApp(title, url)
-    }
 
     private fun sectionLabel(text: String): TextView = TextView(this).apply {
         this.text = text

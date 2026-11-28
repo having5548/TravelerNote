@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 祈愿分析（四角星 / wish 图标） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12,2l1.9,5.6L19.5,9.5l-5.6,1.9L12,17l-1.9,-5.6L4.5,9.5l5.6,-1.9zM19,14l0.9,2.6L22.5,17.5l-2.6,0.9L19,21l-0.9,-2.6L15.5,17.5l2.6,-0.9z" />
+</vector>

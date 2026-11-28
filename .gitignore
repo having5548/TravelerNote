@@ -24,3 +24,6 @@ watchapp/build/
 
 # codegraph 索引库（几 MB 的 SQLite，按需本地重建）
 .codegraph/
+
+# 一次性调试脚本（adb/截图处理用的 python、shell），不入库
+.tmpadb/

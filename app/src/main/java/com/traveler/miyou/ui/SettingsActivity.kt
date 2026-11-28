@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -29,9 +30,19 @@ import kotlinx.coroutines.launch
 
 class SettingsActivity : AppCompatActivity() {
 
+    /** 左边缘右滑返回上一级（和主界面同一套手感）。 */
+    private val edgeBack by lazy {
+        EdgeBack(this) { onBackPressedDispatcher.onBackPressed() }
+    }
+
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var settings: SettingsStore
     private lateinit var accounts: AccountStore
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (edgeBack.onTouch(ev)) return true
+        return super.dispatchTouchEvent(ev)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,6 +63,7 @@ class SettingsActivity : AppCompatActivity() {
 
         setupAccounts()
         buildThemeRow()
+        setupNightMode()
         setupBackground()
         setupBackgroundEffect()
         // 手表同步入口已从设置页删除（同步开关在「手表同步」页签里）
@@ -242,6 +254,19 @@ class SettingsActivity : AppCompatActivity() {
         val visible = if (settings.seamlessCaptcha) View.VISIBLE else View.GONE
         binding.apiLayout.visibility = visible
         binding.userkeyLayout.visibility = visible
+    }
+
+
+    /** 暗夜模式：跟随系统 / 浅色 / 深色。切换后由 AppCompatDelegate 重建界面，立即生效。 */
+    private fun setupNightMode() {
+        val radios = intArrayOf(R.id.night0, R.id.night1, R.id.night2)
+        binding.nightGroup.check(radios.getOrElse(settings.nightMode) { radios[0] })
+        binding.nightGroup.setOnCheckedChangeListener { _, checkedId ->
+            val index = radios.indexOfFirst { it == checkedId }
+            if (index < 0 || settings.nightMode == index) return@setOnCheckedChangeListener
+            settings.nightMode = index
+            com.traveler.miyou.App.applyNightMode(index)
+        }
     }
 
     private fun buildThemeRow() {

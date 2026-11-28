@@ -105,7 +105,7 @@
     <string name="settings_github">GitHub</string>
     <string name="github_handle">having5548</string>
     <string name="settings_version">版本</string>
-    <string name="version_name">1.1.17</string>
+    <string name="version_name">1.1.19</string>
     <string name="disclaimer_title">免责声明</string>
 
     <string name="onboarding_title">使用前请仔细阅读</string>
@@ -205,6 +205,7 @@
     <string name="news_time_range">%1$s ~ %2$s</string>
     <string name="news_left_days">剩余 %1$d 天</string>
     <string name="news_left_hours">剩余 %1$d 小时</string>
+    <string name="news_pool_mixed_summary">共 %1$d 项 · 五星 %2$d 项</string>
     <string name="news_start_in_days">%1$d 天后开始</string>
     <string name="news_start_in_hours">%1$d 小时后开始</string>
     <string name="news_end_time">截止 %1$s（剩余 %2$d 天）</string>
@@ -353,4 +354,66 @@
     <string name="watch_notification_stop">关闭同步</string>
     <string name="watch_tile_on">保活运行中</string>
     <string name="watch_tile_off">已停止</string>
+
+    <!-- 更多页 -->
+    <string name="tab_more">更多</string>
+    <string name="more_section_tools">工具</string>
+    <string name="more_section_other">其他</string>
+    <string name="more_tools_desc">米游社工具箱：观测枢、养成计算器、祈愿记录</string>
+    <string name="more_gacha_desc">抽卡记录导入与出货统计（SToken / UIGF / 全量更新）</string>
+    <string name="more_watch_desc">把实时便签同步到手表，手表的请求在这里应答</string>
+    <string name="more_settings_desc">账号、外观、背景与验证配置</string>
+    <string name="more_github_desc">GitHub · having5548/TravelerNote</string>
+    <string name="more_version_fmt">当前版本 %1$s（%2$d）</string>
+    <string name="gacha_title">祈愿分析</string>
+    <string name="gacha_subtitle">点右下角 +，用 SToken 增量刷新、UIGF 文件或全量更新导入</string>
+    <string name="gacha_btn_clear">清空数据</string>
+    <string name="gacha_fab_open">导入祈愿记录</string>
+    <string name="gacha_fab_stoken">SToken 增量刷新</string>
+    <string name="gacha_fab_uigf">UIGF 导入</string>
+    <string name="gacha_fab_full">全量更新</string>
+    <string name="gacha_progress_fmt">%1$s · 第 %2$d 页 · 已取 %3$d 条</string>
+    <string name="gacha_progress_done_fmt">%1$s 完成 · 共 %2$d 条</string>
+    <string name="gacha_incr_start">正在增量刷新：只取比本地更新的记录</string>
+    <string name="gacha_full_start">正在全量更新：从最新一直翻到最早，会比较久</string>
+    <string name="gacha_stoken_paste_title">粘贴 SToken</string>
+    <string name="gacha_stoken_paste_hint">stoken=xxxx 或整段 Cookie</string>
+    <string name="gacha_stoken_paste_fail">没从输入里认出 SToken</string>
+    <string name="gacha_empty">还没有抽卡记录</string>
+    <string name="gacha_empty_hint">点右下角 +，选择 SToken / UIGF / 全量更新导入</string>
+    <string name="gacha_total_fmt">共 %1$d 抽 · 五星 %2$d 个</string>
+    <string name="gacha_avg_fmt">平均出金 %.1f 抽</string>
+    <string name="gacha_bucket_fmt">%1$s · %2$d 抽</string>
+    <string name="gacha_pity_fmt">已垫 %1$d 抽</string>
+    <string name="gacha_five_line">%1$s · 第 %2$d 抽</string>
+    <string name="gacha_forecast_fmt">距硬保底 %1$d 抽 · 期望还要 %2$.1f 抽 · 10 抽内出金 %3$.1f%%</string>
+    <string name="gacha_five_lost">歪</string>
+    <string name="gacha_five_up">UP</string>
+    <string name="gacha_five_hard">保底</string>
+    <string name="gacha_imported">已导入 %1$d 条记录</string>
+    <string name="gacha_import_fail">导入失败：%1$s</string>
+    <string name="gacha_auth_expired">认证已过期（authkey 失效），请重新获取 SToken</string>
+    <string name="gacha_too_frequent">读取太频繁，被风控拦下了。过几分钟再点一次（已拿到的记录会保留）</string>
+    <string name="gacha_refreshing">正在读取抽卡记录…</string>
+    <string name="gacha_cleared">已清空</string>
+    <string name="gacha_unknown_item">未知物品</string>
+    <string name="settings_title">设置</string>
+
+    <!-- 游戏资讯分类（胶囊） -->
+    <string name="news_chip_notice">游戏公告</string>
+    <string name="news_chip_act">游戏进行活动</string>
+    <string name="news_chip_pool">当前进行卡池</string>
+    <string name="news_chip_qiandeng">千星奇域活动</string>
+    <string name="news_chip_other">其他</string>
+    <string name="news_qiandeng_empty">暂时没有千星奇域相关的活动或公告</string>
+    <string name="news_other_empty">暂时没有其他公告</string>
+    <string name="news_no_act">当前没有进行中的活动</string>
+    <string name="news_no_pool">当前没有进行中的卡池</string>
+    <string name="news_no_notice">暂时没有公告</string>
+
+    <!-- 暗夜模式 -->
+    <string name="settings_night">暗夜模式</string>
+    <string name="night_system">跟随系统</string>
+    <string name="night_light">浅色</string>
+    <string name="night_dark">深色</string>
 </resources>
