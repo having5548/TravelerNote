@@ -858,11 +858,12 @@ class MainActivity : AppCompatActivity() {
                 if (note != null) {
                     items.add(
                         HomeItem.Note(
-                            R.drawable.ic_resin,
+                            R.drawable.ic_off_resin,
                             getString(R.string.resin),
                             "${note.currentResin} / ${note.maxResin}",
                             resinFullText(note.resinRecoveryTime),
-                            getColor(R.color.resin)
+                            getColor(R.color.resin),
+                            official = true
                         )
                     )
                     // 洞天宝钱：接口的 max_home_coin 只给**初始**上限 300，升级洞天仙力后真实上限
@@ -874,7 +875,7 @@ class MainActivity : AppCompatActivity() {
                     val coinFull = coinCapKnown && note.currentHomeCoin >= note.maxHomeCoin
                     items.add(
                         HomeItem.Note(
-                            R.drawable.ic_home_coin,
+                            R.drawable.ic_off_home_coin,
                             getString(R.string.home_coin),
                             if (coinCapKnown) "${note.currentHomeCoin} / ${note.maxHomeCoin}"
                             else "${note.currentHomeCoin}",
@@ -884,7 +885,8 @@ class MainActivity : AppCompatActivity() {
                                 note.homeCoinRecoveryTime > 0 -> resinFullText(note.homeCoinRecoveryTime)
                                 else -> ""
                             },
-                            getColor(R.color.coin)
+                            getColor(R.color.coin),
+                            official = true
                         )
                     )
                     items.add(
@@ -908,11 +910,12 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     items.add(
                         HomeItem.Note(
-                            R.drawable.ic_resin,
+                            R.drawable.ic_off_resin,
                             getString(R.string.resin),
                             "--",
                             resp.message.ifBlank { getString(R.string.resin_fail) },
-                            getColor(R.color.resin)
+                            getColor(R.color.resin),
+                            official = true
                         )
                     )
                 }

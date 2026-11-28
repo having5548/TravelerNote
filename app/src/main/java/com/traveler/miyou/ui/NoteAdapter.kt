@@ -10,6 +10,8 @@ import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.recyclerview.widget.RecyclerView
 import com.traveler.miyou.R
@@ -28,7 +30,9 @@ sealed class HomeItem {
         val title: String,
         val value: String,
         val extra: String,
-        val tint: Int
+        val tint: Int,
+        /** 官方原神物品图标（彩色）：不着白，圆底改成词条色低透明度以托住彩图 */
+        val official: Boolean = false
     ) : HomeItem()
 
     /** 旅行日历：本月签到每天能领什么（附补签入口）。 */
@@ -143,12 +147,29 @@ class NoteAdapter(
     class NoteVH(val binding: ItemNoteBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: HomeItem.Note) {
             binding.icon.setImageResource(item.iconRes)
-            binding.icon.imageTintList = ColorStateList.valueOf(Color.WHITE)
-            binding.iconBg.backgroundTintList = ColorStateList.valueOf(item.tint)
+            if (item.official) {
+                binding.icon.imageTintList = null
+                binding.iconBg.backgroundTintList =
+                    ColorStateList.valueOf((item.tint and 0x00FFFFFF) or (0x33 shl 24))
+                binding.icon.resizeTo(34)
+            } else {
+                binding.icon.imageTintList = ColorStateList.valueOf(Color.WHITE)
+                binding.iconBg.backgroundTintList = ColorStateList.valueOf(item.tint)
+                binding.icon.resizeTo(26)
+            }
             binding.title.text = item.title
             binding.value.text = item.value
             binding.extra.text = item.extra
             binding.extra.visibility = if (item.extra.isBlank()) View.GONE else View.VISIBLE
+        }
+
+        private fun ImageView.resizeTo(dp: Int) {
+            val px = (resources.displayMetrics.density * dp).toInt()
+            val lp = layoutParams as? FrameLayout.LayoutParams ?: return
+            if (lp.width == px && lp.height == px) return
+            lp.width = px
+            lp.height = px
+            layoutParams = lp
         }
     }
 
