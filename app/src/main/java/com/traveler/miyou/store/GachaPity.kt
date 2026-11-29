@@ -63,13 +63,22 @@ enum class FiveVerdict { UP, LOST, NONE }
 object StandardFive {
 
     /** 常驻祈愿里的五星角色。 */
-    private val CHARACTERS = setOf("迪卢克", "琴", "莫娜", "七七", "刻晴", "提纳里", "迪希雅")
+    private val CHARACTERS = setOf(
+        "迪卢克", "琴", "莫娜", "七七", "刻晴", "提纳里", "迪希雅", "梦见月瑞希"
+    )
 
     /** 常驻祈愿里的五星武器。 */
     private val WEAPONS = setOf(
         "天空之刃", "天空之傲", "天空之卷", "天空之翼", "天空之脊",
         "阿莫斯之弓", "狼的末路", "风鹰剑", "四风原典", "和璞鸢"
     )
+
+    /** 某个池子的常驻五星名单：判「歪」和推断 UP 五星都要用。 */
+    fun standardNames(type: Int): Set<String> = when (type) {
+        301, 400 -> CHARACTERS
+        302 -> WEAPONS
+        else -> CHARACTERS + WEAPONS
+    }
 
     /**
      * 只有活动池才有 UP 概念：角色活动祈愿里出现常驻五星＝歪，武器活动祈愿里出现常驻五星武器＝歪。
@@ -84,11 +93,3 @@ object StandardFive {
         }
     }
 }
-
-/** 一条五星：记录本身 + 距上一个五星的抽数 + UP/歪 + 是否吃满硬保底。 */
-data class FiveEntry(
-    val record: GachaRecord,
-    val pity: Int,
-    val verdict: FiveVerdict,
-    val hard: Boolean
-)

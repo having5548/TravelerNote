@@ -7,16 +7,30 @@
     android:tint="?attr/colorControlNormal">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M19.38 8.25A4 4 0 1 1 15.75 4.62"
+        android:pathData="M7.71 5.09A3.5 3.5 0 1 1 5.09 7.71"
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="1.8" />
+        android:strokeWidth="1.9" />
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M4.6 19.4L12.7 11.3"
+        android:pathData="M10.9 10.9L19.4 19.4"
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="1.8" />
+        android:strokeWidth="1.9" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M7.71 5.09L6.5 2.9"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M5.09 7.71L2.9 6.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
 </vector>

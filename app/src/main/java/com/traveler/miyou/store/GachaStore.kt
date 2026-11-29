@@ -4,7 +4,6 @@
 package com.traveler.miyou.store
 
 import android.content.Context
-import com.traveler.miyou.net.GachaApi
 import com.traveler.miyou.net.GachaRecord
 import org.json.JSONArray
 import org.json.JSONObject
@@ -162,64 +161,4 @@ object GachaStore {
         ImportResult(out, if (out.isEmpty()) "文件里没有可导入的记录" else null)
     }.getOrElse { ImportResult(emptyList(), "解析失败：${it.message ?: "文件格式不对"}") }
 
-    // ---------------- 统计 ----------------
-
-    data class GachaBucket(
-        val type: Int,
-        val total: Int,
-        val fiveStars: List<FiveEntry>,
-        /** 已垫抽数（距离上一个五星之后的抽数）。 */
-        val pity: Int
-    ) {
-        /** 以当前垫抽为前提的「还要多少抽」预测。 */
-        val forecast: ForecastResult get() = PityModel.forecast(type, pity)
-    }
-
-    data class GachaStats(
-        val buckets: List<GachaBucket>,
-        val total: Int,
-        val fiveStarCount: Int
-    ) {
-        /** 平均出金抽数；没有五星时为 null。 */
-        val averagePity: Double?
-            get() {
-                val gaps = buckets.flatMap { b -> b.fiveStars.map { it.pity } }
-                if (gaps.isEmpty()) return null
-                return gaps.average()
-            }
-    }
-
-    /**
-     * 按卡池统计。五星 = `rank_type == 5`；垫抽按**时间正序**累计，
-     * 遇到五星就记录「距上一个五星抽了多少」（第一条按从 0 开始算）。
-     * 记录条数与名称缺失都不影响统计。
-     */
-    fun compute(records: List<GachaRecord>): GachaStats {
-        val buckets = mutableListOf<GachaBucket>()
-        var total = 0
-        var fiveTotal = 0
-        // 已知池按固定顺序，再补上新出现的池（例如以后新加的祈愿类型），一条都不丢
-        val known = GachaApi.GACHA_TYPES.toList()
-        val extra = records.map { it.gachaType }.distinct()
-            .filter { it !in known && it > 0 }.sorted()
-        for (type in known + extra) {
-            val list = records.filter { it.gachaType == type }
-                .sortedWith(compareBy<GachaRecord> { it.time }.thenBy { it.id })
-            if (list.isEmpty()) continue
-            total += list.size
-            var counter = 0
-            val fives = mutableListOf<FiveEntry>()
-            val hard = PityModel.hardPity(type)
-            for (r in list) {
-                counter++
-                if (r.rankType == 5) {
-                    fives.add(FiveEntry(r, counter, StandardFive.verdict(type, r.name), counter >= hard))
-                    counter = 0
-                }
-            }
-            fiveTotal += fives.size
-            buckets.add(GachaBucket(type, list.size, fives, counter))
-        }
-        return GachaStats(buckets, total, fiveTotal)
-    }
 }

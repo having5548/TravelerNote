@@ -37,4 +37,8 @@
     <color name="on_primary_container_orange">#FFDDB6</color>
     <color name="primary_container_green">#0B4F31</color>
     <color name="on_primary_container_green">#B7F0D0</color>
+    <!-- 祈愿：UP / 歪 / 保底 三种标记色（深色主题） -->
+    <color name="gacha_up">#EDBE62</color>
+    <color name="gacha_lost">#E8907F</color>
+    <color name="gacha_hard">#8FB9F5</color>
 </resources>

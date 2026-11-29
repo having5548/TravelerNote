@@ -7,11 +7,11 @@
     android:tint="?attr/colorControlNormal">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M3.55 12a1.85 1.85 0 1 0 3.7 0a1.85 1.85 0 1 0 -3.7 0Z" />
+        android:pathData="M6.85 12A0.95 0.95 0 1 1 4.95 12A0.95 0.95 0 1 1 6.85 12Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M10.15 12a1.85 1.85 0 1 0 3.7 0a1.85 1.85 0 1 0 -3.7 0Z" />
+        android:pathData="M12.95 12A0.95 0.95 0 1 1 11.05 12A0.95 0.95 0 1 1 12.95 12Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M16.75 12a1.85 1.85 0 1 0 3.7 0a1.85 1.85 0 1 0 -3.7 0Z" />
+        android:pathData="M19.05 12A0.95 0.95 0 1 1 17.15 12A0.95 0.95 0 1 1 19.05 12Z" />
 </vector>

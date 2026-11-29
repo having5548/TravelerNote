@@ -3,22 +3,30 @@
 
 package com.traveler.miyou.ui
 
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
+import android.text.TextUtils
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.traveler.miyou.R
 import com.traveler.miyou.databinding.ActivityGachaBinding
 import com.traveler.miyou.net.GachaApi
@@ -26,7 +34,11 @@ import com.traveler.miyou.net.GachaProgress
 import com.traveler.miyou.net.GachaRecord
 import com.traveler.miyou.store.CookieStore
 import com.traveler.miyou.store.FiveVerdict
+import com.traveler.miyou.store.GachaPool
+import com.traveler.miyou.store.GachaPools
 import com.traveler.miyou.store.GachaStore
+import com.traveler.miyou.store.PityModel
+import com.traveler.miyou.store.PoolFive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -186,6 +198,18 @@ class GachaActivity : AppCompatActivity() {
 
     // ---------------- 渲染 ----------------
 
+    private val sHeadlineMedium = com.google.android.material.R.style.TextAppearance_Material3_HeadlineMedium
+    private val sTitleMedium = com.google.android.material.R.style.TextAppearance_Material3_TitleMedium
+    private val sTitleSmall = com.google.android.material.R.style.TextAppearance_Material3_TitleSmall
+    private val sBodyLarge = com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
+    private val sBodyMedium = com.google.android.material.R.style.TextAppearance_Material3_BodyMedium
+    private val sLabelMedium = com.google.android.material.R.style.TextAppearance_Material3_LabelMedium
+    private val sLabelSmall = com.google.android.material.R.style.TextAppearance_Material3_LabelSmall
+    private val aOnSurface = com.google.android.material.R.attr.colorOnSurface
+    private val aOnSurfaceVariant = com.google.android.material.R.attr.colorOnSurfaceVariant
+    private val aSurfaceContainerHigh = com.google.android.material.R.attr.colorSurfaceContainerHigh
+    private val aSurfaceContainerHighest = com.google.android.material.R.attr.colorSurfaceContainerHighest
+
     private fun render() {
         binding.gachaStats.removeAllViews()
         if (records.isEmpty()) {
@@ -193,98 +217,367 @@ class GachaActivity : AppCompatActivity() {
             binding.gachaAvg.text = getString(R.string.gacha_empty_hint)
             return
         }
-        val stats = GachaStore.compute(records)
-        binding.gachaTotal.text = getString(R.string.gacha_total_fmt, stats.total, stats.fiveStarCount)
-        val avg = stats.averagePity
-        binding.gachaAvg.text = if (avg == null) "" else getString(R.string.gacha_avg_fmt, avg)
+        val pools = GachaPools.pools(records)
+        val fiveTotal = pools.sumOf { it.fiveStars.size }
+        binding.gachaTotal.text = getString(R.string.gacha_total_fmt, records.size, fiveTotal)
+        val gaps = pools.flatMap { pool -> pool.fiveStars.map { it.pity } }
+        binding.gachaAvg.text = if (gaps.isEmpty()) "" else getString(R.string.gacha_avg_fmt, gaps.average())
+        for (pool in pools) binding.gachaStats.addView(poolCard(pool))
+    }
 
-        for (bucket in stats.buckets) {
-            val card = com.google.android.material.card.MaterialCardView(
-                this, null, com.google.android.material.R.attr.materialCardViewStyle
-            ).apply { setContentPadding(0, 0, 0, 0) }
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            params.topMargin = dp(10)
-            card.layoutParams = params
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(14), dp(16), dp(14))
+    /** 一个卡池一张卡：标题 + 大抽数 + 距上个五星/四星 + 日期区间 + 统计/比例/预测。 */
+    private fun poolCard(pool: GachaPool): View {
+        val card = com.google.android.material.card.MaterialCardView(
+            this, null, com.google.android.material.R.attr.materialCardViewStyle
+        ).apply { setContentPadding(0, 0, 0, 0) }
+        card.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(12) }
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        box.layoutParams = fill()
+        box.addView(poolHeader(pool))
+        box.addView(poolCount(pool))
+        box.addView(
+            txt(
+                getString(R.string.gacha_pool_date_fmt, pool.startDate, pool.endDate),
+                sLabelMedium, aOnSurfaceVariant
+            ), lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, top = 8)
+        )
+
+        val statsBody = statsPane(pool)
+        val ratioBody = ratioPane(pool).apply { visibility = View.GONE }
+        val forecastBody = forecastPane(pool).apply { visibility = View.GONE }
+        val tabs = MaterialButtonToggleGroup(this).apply {
+            isSingleSelection = true
+            isSelectionRequired = true
+        }
+        val bStats = tabButton(R.string.gacha_tab_stats)
+        val bRatio = tabButton(R.string.gacha_tab_ratio)
+        val bForecast = tabButton(R.string.gacha_tab_forecast)
+        tabs.addView(bStats)
+        tabs.addView(bRatio)
+        tabs.addView(bForecast)
+        tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            statsBody.visibility = if (checkedId == bStats.id) View.VISIBLE else View.GONE
+            ratioBody.visibility = if (checkedId == bRatio.id) View.VISIBLE else View.GONE
+            forecastBody.visibility = if (checkedId == bForecast.id) View.VISIBLE else View.GONE
+        }
+        bStats.isChecked = true
+        box.addView(
+            tabs, lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, top = 14)
+        )
+        box.addView(statsBody)
+        box.addView(ratioBody)
+        box.addView(forecastBody)
+        card.addView(box)
+        return card
+    }
+
+    private fun poolHeader(pool: GachaPool): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.layoutParams = fill()
+        row.addView(
+            bold(txt(GachaApi.typeName(pool.groupType), sTitleMedium, aOnSurface)),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        // 推断出来的 UP 五星头像：一眼看出这是哪一期
+        for (name in pool.upFive.take(3)) {
+            val icon = ImageView(this)
+            icon.contentDescription = name
+            GachaIcons.load(this, name, icon)
+            row.addView(icon, lp(dp(30), dp(30), start = 6))
+        }
+        return row
+    }
+
+    private fun poolCount(pool: GachaPool): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+        }
+        row.layoutParams = fill(12)
+        row.addView(bold(txt(pool.total.toString(), sHeadlineMedium, aOnSurface)))
+        row.addView(
+            txt(getString(R.string.gacha_unit_pull), sBodyMedium, aOnSurfaceVariant).apply {
+                setPadding(dp(6), 0, 0, dp(3))
             }
-            box.addView(
-                TextView(this).apply {
-                    text = getString(
-                        R.string.gacha_bucket_fmt,
-                        GachaApi.typeName(bucket.type),
-                        bucket.total
-                    )
-                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
-                }
+        )
+        row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        row.addView(pill(getString(R.string.gacha_pill_five_fmt, pool.pity)))
+        row.addView(
+            pill(getString(R.string.gacha_pill_four_fmt, pool.fourPity)),
+            lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, start = 6)
+        )
+        return row
+    }
+
+    private fun statsPane(pool: GachaPool): LinearLayout {
+        val pane = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        pane.layoutParams = fill(14)
+
+        val first = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        first.layoutParams = fill()
+        first.addView(
+            statCell(
+                getString(R.string.gacha_stat_avg_five),
+                pool.avgPity?.let { getString(R.string.gacha_pull_dec_fmt, it) } ?: "—"
+            ), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        first.addView(
+            statCell(
+                getString(R.string.gacha_stat_avg_up),
+                pool.upAvg?.let { getString(R.string.gacha_pull_dec_fmt, it) } ?: "—"
+            ),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) }
+        )
+        pane.addView(first)
+
+        val second = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        second.layoutParams = fill(8)
+        second.addView(
+            statCell(
+                getString(R.string.gacha_stat_worst),
+                pool.worst?.let { getString(R.string.gacha_pull_int_fmt, it) } ?: "—"
+            ), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        second.addView(
+            statCell(
+                getString(R.string.gacha_stat_best),
+                pool.best?.let { getString(R.string.gacha_pull_int_fmt, it) } ?: "—"
+            ),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) }
+        )
+        pane.addView(second)
+
+        if (pool.fiveStars.isNotEmpty()) {
+            pane.addView(
+                txt(getString(R.string.gacha_five_title, pool.fiveStars.size), sLabelMedium, aOnSurfaceVariant),
+                lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, top = 14)
             )
-            if (bucket.pity > 0) {
-                box.addView(
-                    TextView(this).apply {
-                        text = getString(R.string.gacha_pity_fmt, bucket.pity)
-                        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
-                        setTextColor(
-                            ThemeHelper.role(
-                                this@GachaActivity,
-                                com.google.android.material.R.attr.colorOnSurfaceVariant
-                            )
-                        )
-                        setPadding(0, dp(2), 0, 0)
-                    }
+            for (five in pool.fiveStars.take(60)) pane.addView(fiveRow(five))
+        }
+        return pane
+    }
+
+    private fun forecastPane(pool: GachaPool): LinearLayout {
+        val f = pool.forecast
+        val pane = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        pane.layoutParams = fill(14)
+
+        val first = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        first.layoutParams = fill()
+        first.addView(
+            statCell(getString(R.string.gacha_stat_remaining), getString(R.string.gacha_pull_int_fmt, f.remaining)),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        first.addView(
+            statCell(getString(R.string.gacha_stat_expected), getString(R.string.gacha_pull_dec_fmt, f.expected)),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) }
+        )
+        pane.addView(first)
+
+        val second = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        second.layoutParams = fill(8)
+        second.addView(
+            statCell(
+                getString(R.string.gacha_stat_within10),
+                String.format(java.util.Locale.US, "%.1f%%", f.within10 * 100)
+            ),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        second.addView(
+            View(this), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        pane.addView(second)
+
+        val rate = PityModel.rateAt(pool.groupType, pool.pity + 1) * 100
+        pane.addView(
+            txt(getString(R.string.gacha_pity_note_fmt, pool.pity, rate), sLabelSmall, aOnSurfaceVariant),
+            lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, top = 12)
+        )
+        return pane
+    }
+
+    private fun ratioPane(pool: GachaPool): LinearLayout {
+        val pane = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        pane.layoutParams = fill(14)
+        pane.addView(
+            ratioRow(
+                getString(R.string.gacha_ratio_five), pool.fiveStars.size, pool.total,
+                ContextCompat.getColor(this, R.color.gacha_up)
+            )
+        )
+        pane.addView(
+            ratioRow(
+                getString(R.string.gacha_ratio_four), pool.fourCount, pool.total,
+                ThemeHelper.role(this, com.google.android.material.R.attr.colorPrimary)
+            )
+        )
+        pane.addView(
+            ratioRow(
+                getString(R.string.gacha_ratio_three), pool.threeCount, pool.total,
+                ThemeHelper.role(this, com.google.android.material.R.attr.colorOutlineVariant)
+            )
+        )
+        if (pool.groupType == GachaPools.CHARACTER || pool.groupType == 302) {
+            pane.addView(
+                ratioRow(
+                    getString(R.string.gacha_ratio_up), pool.upCount, pool.fiveStars.size,
+                    ContextCompat.getColor(this, R.color.gacha_up)
                 )
-            }
-            // 还要多少抽：距硬保底 + 期望 + 10 抽内出金概率
-            val f = bucket.forecast
-            box.addView(
-                TextView(this).apply {
-                    text = getString(
-                        R.string.gacha_forecast_fmt,
-                        f.remaining,
-                        f.expected,
-                        f.within10 * 100
-                    )
-                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
-                    setTextColor(
-                        ThemeHelper.role(
-                            this@GachaActivity,
-                            com.google.android.material.R.attr.colorOnSurfaceVariant
-                        )
-                    )
-                    setPadding(0, dp(6), 0, 0)
-                }
             )
-            // 五星明细：名称缺失时显示「未知物品」+ item_id，绝不因为没数据崩
-            for (entry in bucket.fiveStars.takeLast(12).reversed()) {
-                val name = entry.record.name.ifBlank {
-                    entry.record.itemId.ifBlank { getString(R.string.gacha_unknown_item) }
-                }
-                val tail = buildString {
-                    when (entry.verdict) {
-                        FiveVerdict.LOST -> append(" · ").append(getString(R.string.gacha_five_lost))
-                        FiveVerdict.UP -> append(" · ").append(getString(R.string.gacha_five_up))
-                        FiveVerdict.NONE -> Unit
-                    }
-                    if (entry.hard) append(" · ").append(getString(R.string.gacha_five_hard))
-                }
-                box.addView(
-                    TextView(this).apply {
-                        text = getString(R.string.gacha_five_line, name, entry.pity) + tail
-                        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
-                        setTextColor(
-                            ThemeHelper.role(this@GachaActivity, com.google.android.material.R.attr.colorOnSurfaceVariant)
-                        )
-                        setPadding(0, dp(4), 0, 0)
-                    }
+            pane.addView(
+                ratioRow(
+                    getString(R.string.gacha_ratio_lost), pool.lostCount, pool.fiveStars.size,
+                    ContextCompat.getColor(this, R.color.gacha_lost)
                 )
-            }
-            card.addView(box)
-            binding.gachaStats.addView(card)
+            )
+        }
+        return pane
+    }
+
+    private fun ratioRow(title: String, count: Int, total: Int, color: Int): View {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        box.layoutParams = fill(10)
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.layoutParams = fill()
+        head.addView(
+            txt(title, sBodyMedium, aOnSurface),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        val pct = if (total <= 0) 0.0 else count * 100.0 / total
+        head.addView(txt(String.format(java.util.Locale.US, "%d · %.1f%%", count, pct), sLabelMedium, aOnSurfaceVariant))
+        box.addView(head)
+
+        // 比例条：两段 weight，前面填色，后面留空轨道
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        bar.layoutParams = lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(6), top = 6)
+        bar.background = rounded(ThemeHelper.role(this, aSurfaceContainerHighest), 3)
+        if (count > 0 && total > 0) {
+            bar.addView(View(this).apply { setBackgroundColor(color) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, count.toFloat()))
+            bar.addView(View(this), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, (total - count).toFloat()))
+        }
+        box.addView(bar)
+        return box
+    }
+
+    private fun fiveRow(five: PoolFive): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            if (five.hard) background = rounded(ThemeHelper.role(this@GachaActivity, aSurfaceContainerHigh), 14)
+        }
+        row.layoutParams = fill(4)
+        val icon = ImageView(this)
+        GachaIcons.load(this, five.record.name, icon)
+        row.addView(icon, lp(dp(36), dp(36)))
+        val name = five.record.name.ifBlank {
+            five.record.itemId.ifBlank { getString(R.string.gacha_unknown_item) }
+        }
+        row.addView(
+            txt(name, sBodyLarge, aOnSurface).apply {
+                ellipsize = TextUtils.TruncateAt.END
+                maxLines = 1
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
+        )
+        when (five.verdict) {
+            FiveVerdict.UP -> row.addView(badge(getString(R.string.gacha_five_up), R.color.gacha_up))
+            FiveVerdict.LOST -> row.addView(badge(getString(R.string.gacha_five_lost), R.color.gacha_lost))
+            FiveVerdict.NONE -> Unit
+        }
+        if (five.hard) row.addView(badge(getString(R.string.gacha_five_hard), R.color.gacha_hard))
+        row.addView(
+            bold(txt(getString(R.string.gacha_pull_int_fmt, five.pity), sTitleSmall, aOnSurface)),
+            lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, start = 8)
+        )
+        return row
+    }
+
+    private fun tabButton(textRes: Int): MaterialButton = MaterialButton(
+        this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+    ).apply {
+        text = getString(textRes)
+        setTextAppearance(sLabelMedium)
+        isAllCaps = false
+        insetTop = 0
+        insetBottom = 0
+        minWidth = 0
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+    }
+
+    private fun statCell(title: String, value: String): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(ThemeHelper.role(this@GachaActivity, aSurfaceContainerHighest), 14)
+        }
+        box.addView(txt(title, sLabelSmall, aOnSurfaceVariant))
+        box.addView(
+            bold(txt(value, sTitleMedium, aOnSurface)).apply { setPadding(0, dp(3), 0, 0) }
+        )
+        return box
+    }
+
+    private fun pill(text: CharSequence): TextView = TextView(this).apply {
+        this.text = text
+        setTextAppearance(sLabelSmall)
+        setTextColor(ThemeHelper.role(this@GachaActivity, aOnSurfaceVariant))
+        setPadding(dp(10), dp(4), dp(10), dp(4))
+        background = rounded(ThemeHelper.role(this@GachaActivity, aSurfaceContainerHighest), 100)
+    }
+
+    private fun badge(text: String, colorRes: Int): TextView {
+        val color = ContextCompat.getColor(this, colorRes)
+        return TextView(this).apply {
+            this.text = text
+            setTextAppearance(sLabelSmall)
+            setTextColor(color)
+            setPadding(dp(6), dp(2), dp(6), dp(2))
+            background = rounded((color and 0x00FFFFFF) or (0x2E shl 24), 100)
+            layoutParams = lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, start = 6)
         }
     }
+
+    private fun txt(text: CharSequence, style: Int, attr: Int): TextView = TextView(this).apply {
+        this.text = text
+        setTextAppearance(style)
+        setTextColor(ThemeHelper.role(this@GachaActivity, attr))
+    }
+
+    private fun bold(view: TextView): TextView = view.apply { setTypeface(typeface, Typeface.BOLD) }
+
+    private fun rounded(color: Int, radiusDp: Int): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(radiusDp).toFloat()
+        setColor(color)
+    }
+
+    private fun lp(width: Int, height: Int, top: Int = 0, start: Int = 0): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(width, height).apply {
+            topMargin = dp(top)
+            marginStart = dp(start)
+        }
+
+    /** 占满父容器宽度：表格/记录行必须显式撑满，否则 weight 分不到宽度、内容会挤成一列。 */
+    private fun fill(top: Int = 0): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(top) }
 
     private fun dp(v: Int): Int = (resources.displayMetrics.density * v).toInt()
 
