@@ -1,5 +1,9 @@
 {
   "color": [
-    { "name": "start_window_background", "value": "#F7F2FA" }
+    { "name": "start_window_background", "value": "#F7F2FA" },
+    { "name": "primary", "value": "#4A90D9" },
+    { "name": "resin", "value": "#3D8E5A" },
+    { "name": "card_bg", "value": "#FFFFFF" },
+    { "name": "text_primary", "value": "#1A1A1A" }
   ]
 }

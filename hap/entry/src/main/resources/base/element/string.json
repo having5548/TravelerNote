@@ -1,6 +1,17 @@
 {
   "string": [
     { "name": "app_name", "value": "旅行者便签" },
-    { "name": "module_desc", "value": "米游社签到与祈愿分析" }
+    { "name": "module_desc", "value": "米游社签到与祈愿分析" },
+    { "name": "tab_home", "value": "首页" },
+    { "name": "tab_tools", "value": "旅行工具" },
+    { "name": "tab_more", "value": "更多" },
+    { "name": "sign_game", "value": "游戏签到" },
+    { "name": "sign_community", "value": "社区签到（只读）" },
+    { "name": "onboarding_agree_phrase", "value": "我已仔细阅读免责声明与隐私政策，并同意上述条款" },
+    { "name": "onboarding_agree_mismatch", "value": "输入不一致，请逐字核对后重新输入" },
+    { "name": "settings_disclaimer", "value": "免责声明" },
+    { "name": "settings_clear_cache", "value": "清除缓存" },
+    { "name": "gacha_title", "value": "祈愿分析" },
+    { "name": "login_title", "value": "登录米游社账号" }
   ]
 }

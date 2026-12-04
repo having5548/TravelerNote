@@ -1,3 +1,11 @@
 {
-  "src": [ "pages/Index" ]
+  "src": [
+    "pages/Index",
+    "pages/GachaPage",
+    "pages/LoginPage",
+    "pages/SettingsPage",
+    "pages/OnboardingPage",
+    "pages/CaptchaPage",
+    "pages/BiliDynamicPage"
+  ]
 }
