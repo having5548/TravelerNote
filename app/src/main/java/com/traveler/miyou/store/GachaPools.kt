@@ -13,7 +13,9 @@ data class PoolFive(
     val record: GachaRecord,
     val pity: Int,
     val verdict: FiveVerdict,
-    val hard: Boolean
+    val hard: Boolean,
+    /** 大保底周期抽数：从上一个「UP 五星」出金起算（歪了不清零，对齐胡桃 TotalCyclePull）。 */
+    val upCycle: Int = 0
 )
 
 /**
@@ -38,7 +40,9 @@ data class GachaPool(
     /** 段末已垫抽数（距上一个五星）。 */
     val pity: Int,
     /** 段末距上一个四星（含五星）的抽数。 */
-    val fourPity: Int
+    val fourPity: Int,
+    /** 是否是该类型最新的一期（只有最新一期的「已垫」对下一个未知五星有意义）。 */
+    val latest: Boolean = false
 ) {
 
     val total: Int = records.size
@@ -54,12 +58,12 @@ data class GachaPool(
             return fiveStars.map { it.pity }.average()
         }
 
-    /** UP 五星的平均抽数；只对活动池有意义。 */
+    /** UP 五星的平均抽数（按大保底周期，歪不清零）；只对活动池有意义。 */
     val upAvg: Double?
         get() {
             val ups = fiveStars.filter { it.verdict == FiveVerdict.UP }
             if (ups.isEmpty()) return null
-            return ups.map { it.pity }.average()
+            return ups.map { it.upCycle }.average()
         }
 
     val upCount: Int get() = fiveStars.count { it.verdict == FiveVerdict.UP }
@@ -120,33 +124,47 @@ object GachaPools {
         for (key in keys) {
             val list = groups.getValue(key)
                 .sortedWith(compareBy<GachaRecord> { it.time }.thenBy { it.id })
-            val counters = counters(list)
+            val counters = counters(list, key)
             val segments = when (key) {
                 301, 302, 500 -> rotations(list, key)
                 else -> listOf(list)
             }
-            for (segment in segments.asReversed()) out.add(build(key, segment, counters))
+            // 最新一期在前；只有它的段末垫抽对「下一个未知五星」有意义
+            segments.asReversed().forEachIndexed { i, segment ->
+                out.add(build(key, segment, counters, latest = i == 0))
+            }
         }
         return out
     }
 
-    /** 整段历史的连续计数：每条五星的 pity、每条记录之后的垫抽与四星间隔。 */
+    /**
+     * 整段历史的连续计数：每条五星的 pity、每条记录之后的垫抽与四星间隔，
+     * 以及每条五星的大保底周期（从上一个 UP 出金起算，歪不清零，跨卡池段连续）。
+     */
     private class Counters {
         val fiveAt = HashMap<String, Int>()
         val tailFive = HashMap<String, Int>()
         val tailFour = HashMap<String, Int>()
+        val upCycleAt = HashMap<String, Int>()
     }
 
-    private fun counters(list: List<GachaRecord>): Counters {
+    private fun counters(list: List<GachaRecord>, type: Int): Counters {
         val c = Counters()
         var five = 0
         var four = 0
+        var sinceUp = 0
         for (r in list) {
             five++
             four++
+            sinceUp++
             if (r.rankType == 5) {
                 c.fiveAt[r.id] = five
                 five = 0
+                if (StandardFive.verdict(type, r.name) == FiveVerdict.UP) {
+                    // 胡桃口径：只有出 UP 才重置大保底周期，歪了继续累计
+                    c.upCycleAt[r.id] = sinceUp
+                    sinceUp = 0
+                }
             }
             if (r.rankType >= 4) four = 0
             c.tailFive[r.id] = five
@@ -155,13 +173,19 @@ object GachaPools {
         return c
     }
 
-    private fun build(type: Int, segment: List<GachaRecord>, counters: Counters): GachaPool {
+    private fun build(
+        type: Int,
+        segment: List<GachaRecord>,
+        counters: Counters,
+        latest: Boolean
+    ): GachaPool {
         val hard = PityModel.hardPity(type)
         val fives = ArrayList<PoolFive>()
         for (r in segment) {
             if (r.rankType != 5) continue
             val pity = counters.fiveAt[r.id] ?: 1
-            fives.add(PoolFive(r, pity, StandardFive.verdict(type, r.name), pity >= hard))
+            val verdict = StandardFive.verdict(type, r.name)
+            fives.add(PoolFive(r, pity, verdict, pity >= hard, counters.upCycleAt[r.id] ?: pity))
         }
         val last = segment.lastOrNull()?.id
         return GachaPool(
@@ -170,7 +194,8 @@ object GachaPools {
             upFiveOf(segment, type),
             fives.asReversed(),
             if (last == null) 0 else counters.tailFive[last] ?: 0,
-            if (last == null) 0 else counters.tailFour[last] ?: 0
+            if (last == null) 0 else counters.tailFour[last] ?: 0,
+            latest
         )
     }
 

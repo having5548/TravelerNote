@@ -107,6 +107,56 @@ class SettingsActivity : AppCompatActivity() {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/having5548")))
             }
         }
+
+        setupClearCache()
+    }
+
+    // ---------------- 清除缓存 ----------------
+
+    /** 缓存目录：图片缓存 cacheDir/img + 崩溃快照 last_crash.txt。 */
+    private fun cacheDirs(): List<java.io.File> = listOf(
+        java.io.File(cacheDir, "img"),
+        java.io.File(cacheDir, "last_crash.txt")
+    )
+
+    private fun cacheSize(): Long = cacheDirs().sumOf { it.walkTopDown().filter { f -> f.isFile }.sumOf { f -> f.length() } }
+
+    private fun setupClearCache() {
+        renderCacheSize()
+        binding.clearCacheRow.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.settings_clear_cache)
+                .setMessage(getString(R.string.settings_clear_cache))
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    lifecycleScope.launch {
+                        val freed = cacheSize()
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            cacheDirs().forEach { dir ->
+                                if (dir.isDirectory) dir.deleteRecursively() else dir.delete()
+                            }
+                        }
+                        renderCacheSize()
+                        android.widget.Toast.makeText(
+                            this@SettingsActivity,
+                            if (freed > 0) getString(R.string.cache_cleared_fmt, humanSize(freed))
+                            else getString(R.string.cache_empty),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun renderCacheSize() {
+        binding.clearCacheSize.text = runCatching { humanSize(cacheSize()) }.getOrDefault("")
+    }
+
+    private fun humanSize(bytes: Long): String = when {
+        bytes >= 1 shl 20 -> "%.1f MB".format(bytes / 1048576.0)
+        bytes >= 1 shl 10 -> "%.1f KB".format(bytes / 1024.0)
+        else -> "$bytes B"
     }
 
     // ---------------- 账户（多账号） ----------------

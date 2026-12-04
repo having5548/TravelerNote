@@ -76,6 +76,12 @@ class GachaActivity : AppCompatActivity() {
             importUigf(uri)
         }
 
+    private val createUigf =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+            if (uri == null) return@registerForActivityResult
+            exportUigf(uri)
+        }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (edgeBack.onTouch(ev)) return true
         return super.dispatchTouchEvent(ev)
@@ -115,6 +121,17 @@ class GachaActivity : AppCompatActivity() {
         binding.fabUigf.setOnClickListener {
             closeMenu()
             runCatching { pickUigf.launch(arrayOf("application/json", "text/plain", "*/*")) }
+        }
+        binding.fabExport.setOnClickListener {
+            closeMenu()
+            if (records.isEmpty()) {
+                status(getString(R.string.gacha_export_empty))
+                return@setOnClickListener
+            }
+            runCatching {
+                val uid = records.firstOrNull()?.uid.orEmpty().ifBlank { "unknown" }
+                createUigf.launch("UIGF_" + uid + ".json")
+            }
         }
         binding.fabFull.setOnClickListener {
             closeMenu()
@@ -312,11 +329,14 @@ class GachaActivity : AppCompatActivity() {
             }
         )
         row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        row.addView(pill(getString(R.string.gacha_pill_five_fmt, pool.pity)))
-        row.addView(
-            pill(getString(R.string.gacha_pill_four_fmt, pool.fourPity)),
-            lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, start = 6)
-        )
+        // 「已垫」只对最新一期有意义：它的下一个未知五星才是这个数字的服务对象
+        if (pool.latest) {
+            row.addView(pill(getString(R.string.gacha_pill_five_fmt, pool.pity)))
+            row.addView(
+                pill(getString(R.string.gacha_pill_four_fmt, pool.fourPity)),
+                lp(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, start = 6)
+            )
+        }
         return row
     }
 
@@ -717,6 +737,28 @@ class GachaActivity : AppCompatActivity() {
             status(
                 getString(R.string.gacha_imported, parsed.records.size) +
                     (parsed.error?.let { " · $it" } ?: "")
+            )
+        }
+    }
+
+    // ---------------- 导出：UIGF ----------------
+
+    private fun exportUigf(uri: Uri) {
+        lifecycleScope.launch {
+            val snapshot = records.toList()
+            val written: Int = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = GachaStore.buildUigf(snapshot, System.currentTimeMillis() / 1000)
+                    val bytes = text.toByteArray(Charsets.UTF_8)
+                    contentResolver.openOutputStream(uri, "wt")?.use { os ->
+                        os.write(bytes)
+                        bytes.size
+                    } ?: -1
+                }.getOrElse { -1 }
+            }
+            status(
+                if (written >= 0) getString(R.string.gacha_exported, snapshot.size)
+                else getString(R.string.gacha_export_fail, "写不进选中的位置")
             )
         }
     }

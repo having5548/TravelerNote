@@ -161,4 +161,46 @@ object GachaStore {
         ImportResult(out, if (out.isEmpty()) "文件里没有可导入的记录" else null)
     }.getOrElse { ImportResult(emptyList(), "解析失败：${it.message ?: "文件格式不对"}") }
 
+    /**
+     * 导出成 UIGF v4.0 文本：{"info":{…},"hk4e":[{"uid":…,"list":[…]}]}。
+     * 记录按时间正序写（与官方接口一致），缺 uid 的记录归进空串组。
+     */
+    fun buildUigf(records: List<GachaRecord>, now: Long): String {
+        val byUid = LinkedHashMap<String, MutableList<GachaRecord>>()
+        for (r in records.sortedWith(compareBy<GachaRecord> { it.time }.thenBy { it.id })) {
+            byUid.getOrPut(r.uid) { mutableListOf() }.add(r)
+        }
+        val hk4e = JSONArray()
+        for ((uid, list) in byUid) {
+            val arr = JSONArray()
+            for (r in list) {
+                arr.put(
+                    JSONObject()
+                        .put("uid", r.uid.ifBlank { uid })
+                        .put("gacha_type", r.gachaType)
+                        .put("item_id", r.itemId)
+                        .put("count", if (r.count > 0) r.count else 1)
+                        .put("time", r.time)
+                        .put("name", r.name)
+                        .put("lang", "zh-cn")
+                        .put("item_type", r.itemType)
+                        .put("rank_type", r.rankType)
+                        .put("id", r.id)
+                )
+            }
+            hk4e.put(JSONObject().put("uid", uid).put("list", arr))
+        }
+        return JSONObject()
+            .put(
+                "info",
+                JSONObject()
+                    .put("uid", byUid.keys.firstOrNull() ?: "")
+                    .put("export_app", "TravelerNote")
+                    .put("export_timestamp", now)
+                    .put("uigf_version", "v4.0.0")
+            )
+            .put("hk4e", hk4e)
+            .toString(2)
+    }
+
 }

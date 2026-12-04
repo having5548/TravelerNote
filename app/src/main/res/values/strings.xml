@@ -108,6 +108,9 @@
     <string name="settings_github">GitHub</string>
     <string name="github_handle">having5548</string>
     <string name="settings_disclaimer">免责声明与隐私政策</string>
+    <string name="settings_clear_cache">清除缓存</string>
+    <string name="cache_cleared_fmt">已清除缓存（%1$s）</string>
+    <string name="cache_empty">无缓存</string>
     <string name="settings_version">版本</string>
     <string name="version_name">1.1.19</string>
     <string name="disclaimer_title">免责声明</string>
@@ -375,6 +378,10 @@
     <string name="gacha_fab_open">导入祈愿记录</string>
     <string name="gacha_fab_stoken">SToken 增量刷新</string>
     <string name="gacha_fab_uigf">UIGF 导入</string>
+    <string name="gacha_fab_export">UIGF 导出</string>
+    <string name="gacha_exported">已导出 %1$d 条记录</string>
+    <string name="gacha_export_empty">还没有记录可导出</string>
+    <string name="gacha_export_fail">导出失败：%1$s</string>
     <string name="gacha_fab_full">全量更新</string>
     <string name="gacha_progress_fmt">%1$s · 第 %2$d 页 · 已取 %3$d 条</string>
     <string name="gacha_progress_done_fmt">%1$s 完成 · 共 %2$d 条</string>
@@ -425,8 +432,8 @@
     <string name="gacha_pull_dec_fmt">%1$.2f 抽</string>
     <string name="gacha_pct_fmt">%1$d · %2$.1f%%</string>
     <string name="gacha_pool_date_fmt">%1$s - %2$s</string>
-    <string name="gacha_pill_five_fmt">距上个五星 %1$d</string>
-    <string name="gacha_pill_four_fmt">距上个四星 %1$d</string>
+    <string name="gacha_pill_five_fmt">已垫 %1$d 抽</string>
+    <string name="gacha_pill_four_fmt">四星已垫 %1$d</string>
     <string name="gacha_tab_stats">统计</string>
     <string name="gacha_tab_ratio">比例</string>
     <string name="gacha_tab_forecast">预测</string>
