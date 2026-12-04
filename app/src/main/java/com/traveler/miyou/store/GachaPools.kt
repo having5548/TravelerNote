@@ -125,12 +125,8 @@ object GachaPools {
             val list = groups.getValue(key)
                 .sortedWith(compareBy<GachaRecord> { it.time }.thenBy { it.id })
             val counters = counters(list, key)
-            val segments = when (key) {
-                // 角色活动祈愿整段历史并成一张卡（对齐胡桃：总抽数 + 全部五星一起看）
-                301 -> listOf(list)
-                302, 500 -> rotations(list, key)
-                else -> listOf(list)
-            }
+            // 所有类型整段历史并成一张卡（对齐胡桃：总抽数 + 全部五星一起看）
+            val segments = listOf(list)
             // 最新一期在前；只有它的段末垫抽对「下一个未知五星」有意义
             segments.asReversed().forEachIndexed { i, segment ->
                 out.add(build(key, segment, counters, latest = i == 0))
@@ -199,45 +195,6 @@ object GachaPools {
             if (last == null) 0 else counters.tailFour[last] ?: 0,
             latest
         )
-    }
-
-    private fun rotations(list: List<GachaRecord>, type: Int): List<List<GachaRecord>> {
-        val standard = StandardFive.standardNames(type)
-        val maxUp = if (type == 500) 8 else 2
-        val out = mutableListOf<List<GachaRecord>>()
-        var current = mutableListOf<GachaRecord>()
-        var ups = LinkedHashSet<String>()
-        var start: LocalDateTime? = null
-        var last: LocalDateTime? = null
-
-        fun flush() {
-            if (current.isNotEmpty()) out.add(current.toList())
-            current = mutableListOf()
-            ups = LinkedHashSet()
-            start = null
-            last = null
-        }
-
-        for (r in list) {
-            val time = parseTime(r.time)
-            val isUp = r.rankType == 5 && r.name.isNotBlank() && r.name !in standard
-            // 断档超过一期时长：中间跳过的那几期不该和前后并进同一段
-            val idle = last != null && time != null &&
-                ChronoUnit.DAYS.between(last, time) > ROTATION_DAYS
-            if (idle) flush()
-            if (isUp && r.name !in ups) {
-                val full = ups.size >= maxUp
-                val stale = start != null && time != null &&
-                    ChronoUnit.DAYS.between(start, time) > ROTATION_DAYS
-                if (full || stale) flush()
-            }
-            if (current.isEmpty()) start = time
-            current.add(r)
-            if (isUp) ups.add(r.name)
-            last = time
-        }
-        if (current.isNotEmpty()) out.add(current.toList())
-        return out
     }
 
     private fun upFiveOf(list: List<GachaRecord>, type: Int): List<String> {
