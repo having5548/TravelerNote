@@ -1,0 +1,3 @@
+# HarmonyOS obfuscation rules (enable later for release)
+enablePropertyObfuscation: false
+enableToplevelObfuscation: false
