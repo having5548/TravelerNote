@@ -93,6 +93,15 @@ class SettingsActivity : AppCompatActivity() {
             if (!hasFocus) settings.captchaUserkey = binding.userkeyInput.text?.toString()?.trim() ?: ""
         }
 
+        // 版本号运行时读取，避免字符串资源忘记跟着版本走
+        binding.versionValue.text = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        }.getOrDefault("")
+
+        binding.disclaimerRow.setOnClickListener {
+            startActivity(Intent(this, OnboardingActivity::class.java).putExtra(OnboardingActivity.EXTRA_REVIEW, true))
+        }
+
         binding.githubRow.setOnClickListener {
             runCatching {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/having5548")))

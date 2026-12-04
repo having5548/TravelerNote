@@ -21,6 +21,11 @@ import com.traveler.miyou.store.SettingsStore
  */
 class OnboardingActivity : AppCompatActivity() {
 
+    companion object {
+        /** 从设置页只读查看时置 true：隐藏同意输入区，仅展示文本。 */
+        const val EXTRA_REVIEW = "review"
+    }
+
     private lateinit var binding: ActivityOnboardingBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,6 +33,12 @@ class OnboardingActivity : AppCompatActivity() {
         ThemeHelper.apply(this)
         binding = ActivityOnboardingBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val review = intent.getBooleanExtra(EXTRA_REVIEW, false)
+        if (review) {
+            binding.onboardingBottomBar.visibility = android.view.View.GONE
+            binding.titleText.setText(R.string.settings_disclaimer)
+        }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->

@@ -107,6 +107,7 @@
     <string name="settings_about">关于</string>
     <string name="settings_github">GitHub</string>
     <string name="github_handle">having5548</string>
+    <string name="settings_disclaimer">免责声明与隐私政策</string>
     <string name="settings_version">版本</string>
     <string name="version_name">1.1.19</string>
     <string name="disclaimer_title">免责声明</string>
