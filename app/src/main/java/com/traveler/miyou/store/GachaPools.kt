@@ -126,7 +126,9 @@ object GachaPools {
                 .sortedWith(compareBy<GachaRecord> { it.time }.thenBy { it.id })
             val counters = counters(list, key)
             val segments = when (key) {
-                301, 302, 500 -> rotations(list, key)
+                // 角色活动祈愿整段历史并成一张卡（对齐胡桃：总抽数 + 全部五星一起看）
+                301 -> listOf(list)
+                302, 500 -> rotations(list, key)
                 else -> listOf(list)
             }
             // 最新一期在前；只有它的段末垫抽对「下一个未知五星」有意义
