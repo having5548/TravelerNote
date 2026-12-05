@@ -6,6 +6,7 @@ package com.traveler.miyou.ui
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -1348,10 +1349,10 @@ class MainActivity : AppCompatActivity() {
 
                 binding.charList.removeAllViews()
                 detailNote?.let { binding.charList.addView(statusView(it)) }
-                characters.sortedWith(
+                renderCharacterGrid(characters.sortedWith(
                     compareByDescending<com.traveler.miyou.net.OfficialCharacter> { it.rarity }
                         .thenByDescending { it.level }
-                ).forEach { binding.charList.addView(characterCard(it)) }
+                ))
             } catch (e: Exception) {
                 binding.charList.removeAllViews()
                 binding.charList.addView(statusView(getString(R.string.characters_fail)))
@@ -1427,51 +1428,48 @@ class MainActivity : AppCompatActivity() {
         return trimNum(if (v <= 1f) v * 100f else v) + "%"
     }
 
-    /** 面板摘要：卡片上只挑关键几项，完整面板在详情弹窗里。 */
-    private fun panelSummary(c: com.traveler.miyou.net.OfficialCharacter): String {
-        if (c.properties.isEmpty()) return ""
-        val wanted = listOf(2000, 2001, 2002, 20, 22, 23, 28)
-        val picked = ArrayList<com.traveler.miyou.net.CharProperty>()
-        wanted.forEach { t ->
-            c.properties.firstOrNull { it.type == t }?.let { picked.add(it) }
+    /**
+     * 按鸿蒙我的角色页的排版渲染：每行 3 张等宽角色卡（圆形头像 + 名字 + 等级·元素 + 命座）。
+     * 卡片里只放扫读需要的三项，武器 / 面板 / 圣遗物仍在点击后的详情弹窗里。
+     */
+    private fun renderCharacterGrid(
+        characters: List<com.traveler.miyou.net.OfficialCharacter>
+    ) {
+        val cols = 3
+        val gap = dp(8)
+        characters.chunked(cols).forEach { row ->
+            val rowView = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = gap }
+            }
+            row.forEachIndexed { index, c ->
+                rowView.addView(characterCard(c).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        .apply { if (index < cols - 1) marginEnd = gap }
+                })
+            }
+            // 末行不足 3 个时补空位，保证卡片宽度与上一行一致
+            repeat(cols - row.size) {
+                rowView.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, dp(1), 1f)
+                })
+            }
+            binding.charList.addView(rowView)
         }
-        if (picked.isEmpty()) picked.addAll(c.properties.take(4))
-        return getString(R.string.characters_panel) + "：" +
-            picked.joinToString(" · ") { it.name + " " + fmtPanel(it.total, it.type) }
-    }
-
-    /** 圣遗物摘要：件数 + 各套装件数。 */
-    private fun relicSummary(c: com.traveler.miyou.net.OfficialCharacter): String {
-        if (c.relics.isEmpty()) {
-            return if (c.reliquaryNames.isEmpty()) getString(R.string.characters_no_artifacts)
-            else c.reliquaryNames.distinct().joinToString("、")
-        }
-        val sets = c.relics.filter { it.setName.isNotBlank() }
-            .groupingBy { it.setName }.eachCount()
-            .entries.joinToString("、") { "${it.key}×${it.value}" }
-        val count = getString(R.string.characters_relic_pieces, c.relics.size)
-        return if (sets.isBlank()) count else "$count · $sets"
     }
 
     private fun characterCard(c: com.traveler.miyou.net.OfficialCharacter): View {
         val item = ItemCharacterBinding.inflate(layoutInflater, binding.charList, false)
-        item.name.text = buildString {
-            append(c.name)
-            val element = com.traveler.miyou.net.elementName(c.element)
-            if (element.isNotBlank()) append("  ·  ").append(element)
-            if (c.rarity > 0) append("  ").append("（").append(c.rarity).append("★）")
-        }
+        item.name.text = c.name
+        val element = com.traveler.miyou.net.elementName(c.element)
         item.lvWeapon.text = buildString {
             append("Lv.").append(c.level)
-            append("  ·  ").append(getString(R.string.characters_constellation))
-                .append(' ').append(c.constellation)
-            if (c.weaponName.isNotBlank()) {
-                append("  ·  ").append(c.weaponName).append(" Lv.").append(c.weaponLevel)
-                if (c.weaponAffix > 1) append("（").append(c.weaponAffix).append("精）")
-            }
+            if (element.isNotBlank()) append(" · ").append(element)
         }
-        item.stats.text = panelSummary(c)
-        item.relics.text = relicSummary(c)
+        item.constellation.text = if (c.constellation > 0) c.constellation.toString() + "命" else " "
         if (c.image.isNotBlank()) {
             ImageLoader.load(this, c.image, item.avatar)
         }
