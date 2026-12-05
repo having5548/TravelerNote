@@ -256,10 +256,14 @@ struct Index {
 
         // 米游币行
         this.card('米游币', this.coinText, '')
-        // 实时便签（树脂卡）
+        // 实时便签（树脂 / 洞天宝钱 / 派遣 / 委托 同卡）
         this.card('实时便签', this.resinText + '　' + this.resinCoinText, '')
-        // 派遣与委托
-        this.card('派遣与委托', this.expedText + '　' + this.dailyText, '')
+        Row({ space: 12 }) {
+          Text(this.expedText).fontSize(14)
+          Text(this.dailyText).fontSize(14)
+        }
+        .width('100%')
+        .margin({ top: 4 })
         // 旅行日历摘要
         this.card('旅行日历', this.calendarText, '')
       }
@@ -318,15 +322,15 @@ struct Index {
   }
 
   @Builder
-  tabItem(icon: string, label: string, idx: number) {
+  tabItem(icon: Resource, label: string, idx: number) {
     Column({ space: 2 }) {
-      Text(icon).fontSize(20)
-        .fontColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : Color.White) : (this.currentIndex === idx ? themeAccent() : undefined))
+      Image(icon).width(24).height(24)
+        .fillColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : Color.White) : (this.currentIndex === idx ? themeAccent() : '#99000000'))
       Text(label).fontSize(11)
         .fontColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : Color.White) : (this.currentIndex === idx ? themeAccent() : undefined))
     }
     .width('100%')
-    .padding({ top: 6, bottom: 6 })
+    .padding({ top: 6, bottom: 6 + avoidBottom() })
   }
 
   build() {
@@ -351,27 +355,26 @@ struct Index {
           TabContent() {
             this.homeTab()
           }
-                    .tabBar(this.tabItem('🏠', '首页', 0))
+                    .tabBar(this.tabItem($r('app.media.ic_home'), '首页', 0))
           TabContent() {
             CharactersPage({ active: this.currentIndex === 1 })
           }
-                    .tabBar(this.tabItem('🧑', '我的角色', 1))
+                    .tabBar(this.tabItem($r('app.media.ic_characters'), '我的角色', 1))
           TabContent() {
             NewsPage({ active: this.currentIndex === 2 })
           }
-                    .tabBar(this.tabItem('📰', '游戏资讯', 2))
+                    .tabBar(this.tabItem($r('app.media.ic_news'), '游戏资讯', 2))
           TabContent() {
             this.moreTab()
           }
-                    .tabBar(this.tabItem('⋯', '更多', 3))
+                    .tabBar(this.tabItem($r('app.media.ic_more'), '更多', 3))
         }
         .onChange((index: number) => {
           this.currentIndex = index;
         })
         .barBackgroundColor(this.bgSource === 0 ? undefined : '#AA101014')
         .layoutWeight(1)
-        // 沉浸式：底部导航条区域避让
-        .padding({ bottom: avoidBottom() })
+        // 底栏铺满到屏幕底，导航条避让放在 tabItem 内容里
       }
       .width('100%')
       .height('100%')
