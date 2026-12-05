@@ -28,6 +28,31 @@ import { DailyNote, LunaAward, LunaResignInfo, LunaSignResult } from '../core/Mo
 /** 洞天宝钱接口只给初始上限 300，升级洞天仙力后真实上限更高（对齐 Android HOME_COIN_BASE_CAP）。 */
 const HOME_COIN_BASE_CAP: number = 300;
 
+/** 实时便签四张卡的固定属性（索引 0..3：树脂 / 宝钱 / 派遣 / 委托）。 */
+const NOTE_TITLES: Array<string> = ['原粹树脂', '洞天宝钱', '探索派遣', '每日委托'];
+const NOTE_TINTS: Array<string> = ['#3D7BFF', '#E8A23A', '#8B5CF6', '#22A06B'];
+
+function noteTitle(idx: number): string {
+  return NOTE_TITLES[idx];
+}
+
+function noteTint(idx: number): string {
+  return NOTE_TINTS[idx];
+}
+
+function noteIcon(idx: number): Resource {
+  if (idx === 0) {
+    return $r('app.media.ic_resin');
+  }
+  if (idx === 1) {
+    return $r('app.media.ic_coin');
+  }
+  if (idx === 2) {
+    return $r('app.media.ic_expedition');
+  }
+  return $r('app.media.ic_task');
+}
+
 /** 树脂/宝钱回满时间：与 Android resinFullText 同口径（绝对时刻 + 相对剩余）。 */
 function resinFullText(seconds: number): string {
   if (seconds <= 0) {
@@ -668,19 +693,47 @@ struct Index {
     .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
   }
 
-  /** 实时便签的一条：圆形色底图标 + 名称 / 数值 / 补充说明（对齐 Android item_note.xml）。 */
+  /** 实时便签的一条：圆形色底图标 + 名称 / 数值 / 补充说明（对齐 Android item_note.xml）。
+   *  注意：ArkUI 的 @Builder 按值传参时状态变化不会刷新内容，所以这里只传固定索引，
+   *  名称/数值/说明全部在 builder 体内直接读 @State。 */
+  noteValue(idx: number): string {
+    if (idx === 0) {
+      return this.resinValue;
+    }
+    if (idx === 1) {
+      return this.coinValue;
+    }
+    if (idx === 2) {
+      return this.expedValue;
+    }
+    return this.taskValue;
+  }
+
+  noteExtra(idx: number): string {
+    if (idx === 0) {
+      return this.resinExtra;
+    }
+    if (idx === 1) {
+      return this.coinExtra;
+    }
+    if (idx === 2) {
+      return this.expedExtra;
+    }
+    return '';
+  }
+
   @Builder
-  noteCard(icon: Resource, title: string, value: string, extra: string, tint: string) {
+  noteCard(idx: number) {
     Row({ space: 16 }) {
       Stack() {
-        Circle().width(44).height(44).fill(withAlpha(tint, '26'))
-        Image(icon).width(24).height(24).fillColor(tint)
+        Circle().width(44).height(44).fill(withAlpha(noteTint(idx), '26'))
+        Image(noteIcon(idx)).width(24).height(24).fillColor(noteTint(idx))
       }
       Column({ space: 2 }) {
-        Text(title).fontSize(13).opacity(0.8)
-        Text(value).fontSize(20).fontWeight(FontWeight.Bold)
-        if (extra.length > 0) {
-          Text(extra).fontSize(12).opacity(0.8).maxLines(1)
+        Text(noteTitle(idx)).fontSize(13).opacity(0.8)
+        Text(this.noteValue(idx)).fontSize(20).fontWeight(FontWeight.Bold)
+        if (this.noteExtra(idx).length > 0) {
+          Text(this.noteExtra(idx)).fontSize(12).opacity(0.8).maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
@@ -756,10 +809,10 @@ struct Index {
         .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
         // 实时便签：一行一个信息点（对齐 Android item_note.xml 的一卡一条排版）
         Text('实时便签').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
-        this.noteCard($r('app.media.ic_resin'), '原粹树脂', this.resinValue, this.resinExtra, '#3D7BFF')
-        this.noteCard($r('app.media.ic_coin'), '洞天宝钱', this.coinValue, this.coinExtra, '#E8A23A')
-        this.noteCard($r('app.media.ic_expedition'), '探索派遣', this.expedValue, this.expedExtra, '#8B5CF6')
-        this.noteCard($r('app.media.ic_task'), '每日委托', this.taskValue, '', '#22A06B')
+        this.noteCard(0)
+        this.noteCard(1)
+        this.noteCard(2)
+        this.noteCard(3)
         // 旅行日历（对齐 Android item_calendar.xml：标题 + 摘要 + 7 列格子 + 说明 + 补签行）
         Column({ space: 6 }) {
           Row({ space: 8 }) {
