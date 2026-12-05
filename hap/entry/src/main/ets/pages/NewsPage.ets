@@ -4,7 +4,7 @@ import { NewsAct, NewsCardPool, PoolItem, fetchActCalendar } from '../core/ActCa
 import { CookieStore } from '../store/CookieStore';
 import { noticeHtmlBuild } from './NoticeHtml';
 import { webview } from '@kit.ArkWeb';
-import { themeAccent } from './Ui';
+import { PageHeading, themeAccent } from './Ui';
 
 /** 资讯分类：0 游戏公告 / 1 游戏进行活动 / 2 当前进行卡池 / 3 千星奇域活动 / 4 其他。 */
 const FILTER_LABELS: Array<string> = ['游戏公告', '游戏进行活动', '当前进行卡池', '千星奇域活动', '其他'];
@@ -12,6 +12,8 @@ const FILTER_LABELS: Array<string> = ['游戏公告', '游戏进行活动', '当
 @Component
 export struct NewsPage {
   @Prop @Watch('onActive') active: boolean = false;
+  /** 主页背景图状态（Index 发布到 AppStorage）：有图时标题需加深色底衬。 */
+  @StorageProp('bg_source') bgSource: number = 0;
   @State filter: number = 0;
   @State loading: boolean = false;
   @State errorText: string = '';
@@ -209,10 +211,10 @@ export struct NewsPage {
       Text(n.title).fontSize(15).fontWeight(FontWeight.Medium).width('100%')
       if (this.isActivityNotice(n)) {
         Text('活动时间：' + this.fmtTime(n.startMs) + ' ~ ' + this.fmtTime(n.endMs))
-          .fontSize(12).opacity(0.65).width('100%')
+          .fontSize(12).opacity(0.8).width('100%')
       }
       Row() {
-        Text(n.tagLabel.length > 0 ? n.tagLabel : n.typeLabel).fontSize(11).opacity(0.5).layoutWeight(1)
+        Text(n.tagLabel.length > 0 ? n.tagLabel : n.typeLabel).fontSize(11).opacity(0.8).layoutWeight(1)
         Text('查看详情').fontSize(12).fontColor(themeAccent()).onClick(() => this.openDetail(n))
       }
       .width('100%')
@@ -307,18 +309,18 @@ export struct NewsPage {
     if (this.loading) {
       Column({ space: 8 }) {
         LoadingProgress().width(36).height(36)
-        Text('正在获取公告…').fontSize(14).opacity(0.7)
+        Text('正在获取公告…').fontSize(14).opacity(0.8)
       }.width('100%').margin({ top: 60 })
     } else if (this.errorText.length > 0 && this.groups.length === 0) {
       Column({ space: 10 }) {
-        Text(this.errorText).fontSize(14).opacity(0.8).textAlign(TextAlign.Center)
+        Text(this.errorText).fontSize(14).opacity(0.9).textAlign(TextAlign.Center)
         Button('重试').onClick(() => this.load())
       }.width('90%').margin({ top: 60 })
     } else if (this.filter === 1) {
       Column({ space: 0 }) {
         this.sectionHeader('游戏进行活动', this.activeActs().length)
         if (this.activeActs().length === 0) {
-          Text('暂无进行中的活动').fontSize(13).opacity(0.5).margin({ top: 30 })
+          Text('暂无进行中的活动').fontSize(13).opacity(0.8).margin({ top: 30 })
         } else {
           ForEach(this.activeActs(), (a: NewsAct) => {
             this.actCard(a)
@@ -331,7 +333,7 @@ export struct NewsPage {
       Column({ space: 0 }) {
         this.sectionHeader('当前进行卡池', this.activePools().length)
         if (this.activePools().length === 0) {
-          Text('暂无进行中的卡池').fontSize(13).opacity(0.5).margin({ top: 30 })
+          Text('暂无进行中的卡池').fontSize(13).opacity(0.8).margin({ top: 30 })
         } else {
           ForEach(this.activePools(), (pl: NewsCardPool) => {
             this.poolCard(pl)
@@ -355,7 +357,7 @@ export struct NewsPage {
         Column({ space: 0 }) {
           this.sectionHeader(this.filter === 3 ? '千星奇域活动' : '其他公告', this.filteredNotices(this.filter === 3).length)
           if (this.filteredNotices(this.filter === 3).length === 0) {
-            Text('暂无相关公告').fontSize(13).opacity(0.5).margin({ top: 30 })
+            Text('暂无相关公告').fontSize(13).opacity(0.8).margin({ top: 30 })
           } else {
             ForEach(this.filteredNotices(this.filter === 3), (n: NewsNotice) => {
               this.noticeCard(n)
@@ -371,8 +373,7 @@ export struct NewsPage {
   build() {
     Stack() {
       Column() {
-        Text('游戏资讯').fontSize(22).fontWeight(FontWeight.Bold)
-          .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 8 })
+        PageHeading({ title: '游戏资讯', onImage: this.bgSource !== 0, widthPct: '100%' })
         Scroll() {
           Row({ space: 8 }) {
             ForEach(FILTER_LABELS, (label: string, index: number) => {

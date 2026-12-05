@@ -65,11 +65,11 @@ export struct AppBackgroundLayer {
           .height('100%')
           .autoResize(true)
           .draggable(false)
-        // 轻雾面，保证前景文字可读
+        // 雾面遮罩：背景图再亮也要压到前景卡片/文字可读（50% 黑）
         Column()
           .width('100%')
           .height('100%')
-          .backgroundColor('#66000000')
+          .backgroundColor('#80000000')
       }
     }
     .width('100%')

@@ -88,6 +88,7 @@ struct SettingsPage {
       s.setBackgroundSource(v);
     }
     this.bgSource = v;
+    AppStorage.setOrCreate('bg_source', v);
   }
 
   setSeamless(v: boolean): void {
@@ -183,14 +184,14 @@ struct SettingsPage {
     Stack() {
       AppBackgroundLayer({ source: this.bgSource })
       Column() {
-        PageToolbar({ title: '设置', onBack: (): void => router.back() })
+        PageToolbar({ title: '设置', onImage: this.bgSource !== 0, onBack: (): void => router.back() })
 
         Scroll() {
           Column({ space: 10 }) {
             // 外观卡
             Column({ space: 10 }) {
               this.section('外观')
-              Text('主题颜色').fontSize(14).opacity(0.8)
+              Text('主题颜色').fontSize(14).opacity(0.9)
               Row({ space: 12 }) {
                 // 跟随系统
                 Column({ space: 2 }) {
@@ -203,7 +204,7 @@ struct SettingsPage {
                     .border({ width: this.accent === SettingsStore.ACCENT_AUTO ? 2 : 0, color: this.accentColor() })
                     .fontColor(this.accent === SettingsStore.ACCENT_AUTO ? Color.White : undefined)
                     .onClick(() => this.setAccent(SettingsStore.ACCENT_AUTO))
-                  Text('自动').fontSize(10).opacity(0.6)
+                  Text('自动').fontSize(10).opacity(0.8)
                 }
                 ForEach(ACCENT_COLORS, (c: string, i: number) => {
                   Column({ space: 2 }) {
@@ -218,7 +219,7 @@ struct SettingsPage {
                 }, (c: string) => c)
               }
               Row({ space: 8 }) {
-                Text('暗夜模式').fontSize(14).opacity(0.8).width(84)
+                Text('暗夜模式').fontSize(14).opacity(0.9).width(84)
                 ForEach([0, 1, 2], (nv: number) => {
                   Text(['跟随系统', '浅色', '深色'][nv])
                     .fontSize(13)
@@ -231,7 +232,7 @@ struct SettingsPage {
               }
               .width('100%')
               Row({ space: 8 }) {
-                Text('软件背景').fontSize(14).opacity(0.8).width(84)
+                Text('软件背景').fontSize(14).opacity(0.9).width(84)
                 ForEach([0, 1, 2], (bv: number) => {
                   Text(['无', '每日随机图', '必应每日图'][bv])
                     .fontSize(13)
@@ -255,7 +256,7 @@ struct SettingsPage {
               Column({ space: 2 }) {
                 Text('无感验证').fontSize(15)
                 Text('开启后优先尝试无感人机验证（未配置打码接口时回退网页验证）')
-                  .fontSize(12).opacity(0.6)
+                  .fontSize(12).opacity(0.8)
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
@@ -272,7 +273,7 @@ struct SettingsPage {
             // 清除缓存
             Row() {
               Text('清除缓存').fontSize(15).layoutWeight(1)
-              Text(this.cacheSizeText).fontSize(13).opacity(0.7)
+              Text(this.cacheSizeText).fontSize(13).opacity(0.8)
             }
             .width('100%')
             .padding(16)
@@ -284,8 +285,8 @@ struct SettingsPage {
             Column({ space: 6 }) {
               Text('关于').fontSize(16).fontWeight(FontWeight.Bold)
               Text('旅行者便签 · 鸿蒙版').fontSize(14)
-              Text('版本 ' + (this.version.length > 0 ? this.version : '未知')).fontSize(13).opacity(0.7)
-              Text('本应用为第三方非官方工具，与米哈游无隶属关系。').fontSize(12).opacity(0.6)
+              Text('版本 ' + (this.version.length > 0 ? this.version : '未知')).fontSize(13).opacity(0.8)
+              Text('本应用为第三方非官方工具，与米哈游无隶属关系。').fontSize(12).opacity(0.8)
             }
             .alignItems(HorizontalAlign.Start)
             .width('100%')

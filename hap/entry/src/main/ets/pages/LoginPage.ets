@@ -3,7 +3,8 @@ import { router } from '@kit.ArkUI';
 import { promptAction } from '@kit.ArkUI';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { MiyouApi } from '../core/MiyouApi';
-import { PageToolbar, themeAccent } from './Ui';
+import { CARD_RADIUS, PageToolbar, themeAccent } from './Ui';
+import { AppBackgroundLayer } from './AppBackground';
 import { parseAigis, QrTicket } from '../core/Models';
 import { CookieStore } from '../store/CookieStore';
 import { AccountStore } from '../store/AccountStore';
@@ -31,6 +32,7 @@ struct LoginPage {
   @State phoneStatus: string = '';
   @State captchaWaiting: boolean = false;
   @StorageProp('captcha_validate') @Watch('onCaptchaResult') captchaValidate: string = '';
+  @StorageProp('bg_source') bgSource: number = 0;
   private ticket: QrTicket | null = null;
   private pollTimer: number = -1;
   private actionType: string = '';
@@ -229,77 +231,124 @@ struct LoginPage {
   }
 
   build() {
-    Column() {
-      PageToolbar({ title: '登录米游社账号', onBack: (): void => router.back() })
-      // 分段式页签（等效 TabLayout：选中项用主题强调色胶囊）
-      Row({ space: 8 }) {
-        Button('📱 扫码登录')
-          .layoutWeight(1)
-          .height(40)
-          .fontSize(14)
-          .backgroundColor(this.tab === 0 ? themeAccent() : Color.Transparent)
-          .border({ width: 1.5, color: this.tab === 0 ? themeAccent() : themeAccent(), style: BorderStyle.Solid })
-          .fontColor(this.tab === 0 ? Color.White : themeAccent())
-          .onClick(() => {
-            this.tab = 0;
-            this.startQrLogin();
-          })
-        Button('✉️ 短信登录')
-          .layoutWeight(1)
-          .height(40)
-          .fontSize(14)
-          .backgroundColor(this.tab === 1 ? themeAccent() : Color.Transparent)
-          .border({ width: 1.5, color: themeAccent(), style: BorderStyle.Solid })
-          .fontColor(this.tab === 1 ? Color.White : themeAccent())
-          .onClick(() => {
-            this.tab = 1;
-            this.stopPoll();
-          })
-      }
-      .padding({ left: 16, right: 16, bottom: 12 })
-      if (this.tab === 0) {
+    Stack() {
+      AppBackgroundLayer({ source: this.bgSource })
+      Column() {
+        PageToolbar({ title: '登录米游社账号', onImage: this.bgSource !== 0, onBack: (): void => router.back() })
+        // 整块面板给实色卡片底：背景图下二维码与按钮不再被吞掉
         Column({ space: 12 }) {
-          Text(this.qrStatus).fontSize(15)
-          if (this.qrUrl.length > 0) {
-            QRCode(this.qrUrl).width(220).height(220)
-            Text(this.qrUrl)
-              .fontSize(12)
-              .maxLines(4)
-              .padding(10)
-              .borderRadius(8)
-              .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-              .width('90%')
-            Button('复制链接').onClick(() => this.copyQr())
-          }
-          Button('刷新二维码').onClick(() => this.startQrLogin())
-        }
-        .width('100%')
-        .layoutWeight(1)
-      } else {
-        Column({ space: 12 }) {
-          TextInput({ placeholder: '手机号', text: this.phone })
-            .type(InputType.PhoneNumber)
-            .width('90%')
-            .onChange((v: string) => {
-              this.phone = v;
-            })
+          // 分段式页签（等效 TabLayout：选中项用主题强调色胶囊）
           Row({ space: 8 }) {
-            TextInput({ placeholder: '验证码', text: this.code })
-              .type(InputType.Number)
-              .width('55%')
-              .onChange((v: string) => {
-                this.code = v;
+            Button('📱 扫码登录')
+              .layoutWeight(1)
+              .height(40)
+              .fontSize(14)
+              .backgroundColor(this.tab === 0 ? themeAccent() : Color.Transparent)
+              .border({ width: 1.5, color: themeAccent(), style: BorderStyle.Solid })
+              .fontColor(this.tab === 0 ? Color.White : themeAccent())
+              .onClick(() => {
+                this.tab = 0;
+                this.startQrLogin();
               })
-            Button('发送验证码').onClick(() => this.sendCode())
+            Button('✉️ 短信登录')
+              .layoutWeight(1)
+              .height(40)
+              .fontSize(14)
+              .backgroundColor(this.tab === 1 ? themeAccent() : Color.Transparent)
+              .border({ width: 1.5, color: themeAccent(), style: BorderStyle.Solid })
+              .fontColor(this.tab === 1 ? Color.White : themeAccent())
+              .onClick(() => {
+                this.tab = 1;
+                this.stopPoll();
+              })
           }
-          .width('90%')
-          Button('登录').width('90%').onClick(() => this.doLogin())
-          Button('手动粘贴 Cookie 登录').width('90%').onClick(() => this.manualCookie())
-          Text(this.phoneStatus).fontSize(14).opacity(0.8)
+          .width('100%')
+
+          if (this.tab === 0) {
+            Column({ space: 12 }) {
+              Text(this.qrStatus).fontSize(15).fontWeight(FontWeight.Medium).textAlign(TextAlign.Center)
+              if (this.qrUrl.length > 0) {
+                QRCode(this.qrUrl).width(220).height(220)
+                Text(this.qrUrl)
+                  .fontSize(12)
+                  .maxLines(4)
+                  .padding(10)
+                  .borderRadius(8)
+                  .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
+                  .width('90%')
+              }
+              Button('复制链接')
+                .width('90%')
+                .height(44)
+                .fontSize(15)
+                .backgroundColor(themeAccent())
+                .fontColor(Color.White)
+                .onClick(() => this.copyQr())
+              Button('刷新二维码')
+                .width('90%')
+                .height(44)
+                .fontSize(15)
+                .backgroundColor(themeAccent())
+                .fontColor(Color.White)
+                .onClick(() => this.startQrLogin())
+            }
+            .width('100%')
+            .layoutWeight(1)
+            .justifyContent(FlexAlign.Center)
+          } else {
+            Column({ space: 12 }) {
+              TextInput({ placeholder: '手机号', text: this.phone })
+                .type(InputType.PhoneNumber)
+                .width('100%')
+                .onChange((v: string) => {
+                  this.phone = v;
+                })
+              Row({ space: 8 }) {
+                TextInput({ placeholder: '验证码', text: this.code })
+                  .type(InputType.Number)
+                  .layoutWeight(1)
+                  .onChange((v: string) => {
+                    this.code = v;
+                  })
+                Button('发送验证码')
+                  .height(40)
+                  .fontSize(14)
+                  .backgroundColor(themeAccent())
+                  .fontColor(Color.White)
+                  .onClick(() => this.sendCode())
+              }
+              .width('100%')
+              Button('登录')
+                .width('100%')
+                .height(44)
+                .fontSize(15)
+                .backgroundColor(themeAccent())
+                .fontColor(Color.White)
+                .onClick(() => this.doLogin())
+              Button('手动粘贴 Cookie 登录')
+                .width('100%')
+                .height(44)
+                .fontSize(15)
+                .backgroundColor(Color.Transparent)
+                .fontColor(themeAccent())
+                .border({ width: 1.5, color: themeAccent(), style: BorderStyle.Solid })
+                .onClick(() => this.manualCookie())
+              Text(this.phoneStatus).fontSize(14).opacity(0.85)
+            }
+            .width('100%')
+            .layoutWeight(1)
+            .justifyContent(FlexAlign.Start)
+          }
         }
         .width('100%')
         .layoutWeight(1)
+        .padding(16)
+        .margin({ left: 16, right: 16, bottom: 12 })
+        .borderRadius(CARD_RADIUS)
+        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
       }
+      .width('100%')
+      .height('100%')
     }
     .width('100%')
     .height('100%')

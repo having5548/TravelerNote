@@ -13,7 +13,7 @@ import {
 } from '../core/Characters';
 import { CookieStore } from '../store/CookieStore';
 import { MiyouApi } from '../core/MiyouApi';
-import { CARD_RADIUS, themeAccent } from './Ui';
+import { CARD_RADIUS, PageHeading, themeAccent } from './Ui';
 
 /** 数值去掉多余小数（对齐 Android trimNum：四舍五入到 1 位，整数不带 .0）。 */
 function trimNum(v: number): string {
@@ -157,6 +157,8 @@ function buildCharDetail(c: OfficialCharacter, d: CharacterDetail | null): strin
 export struct CharactersPage {
   /** 由宿主 Index 传入：当前页签是否为本页（本页被选中时才拉取数据）。 */
   @Prop @Watch('onActive') active: boolean = false;
+  /** 主页背景图状态（Index 发布到 AppStorage）：有图时标题需加深色底衬。 */
+  @StorageProp('bg_source') bgSource: number = 0;
   @State loading: boolean = false;
   @State errorText: string = '';
   @State chars: Array<OfficialCharacter> = [];
@@ -285,9 +287,9 @@ export struct CharactersPage {
         .backgroundColor('#33888888')
       Text(c.name).fontSize(14).fontWeight(FontWeight.Medium).maxLines(1)
       Text('Lv.' + c.level + (elementName(c.element).length > 0 ? ' · ' + elementName(c.element) : ''))
-        .fontSize(12).opacity(0.7)
+        .fontSize(12).opacity(0.75)
       Text(c.constellation > 0 ? (c.constellation + '命') : ' ')
-        .fontSize(11).opacity(0.55)
+        .fontSize(11).opacity(0.75)
     }
     .width('100%')
     .padding(12)
@@ -302,27 +304,25 @@ export struct CharactersPage {
   build() {
     Stack() {
       Column() {
-        Row() {
-          Text('我的角色').fontSize(22).fontWeight(FontWeight.Bold).layoutWeight(1)
-          if (this.chars.length > 0) {
-            Text('共 ' + this.chars.length + ' 名角色').fontSize(13).opacity(0.6)
-          }
-        }
-        .width('94%')
-        .padding({ top: 12, bottom: 8 })
+        PageHeading({
+          title: '我的角色',
+          trailing: this.chars.length > 0 ? ('共 ' + this.chars.length + ' 名角色') : '',
+          onImage: this.bgSource !== 0,
+          widthPct: '94%'
+        })
 
         if (this.loading) {
           Column({ space: 8 }) {
             LoadingProgress().width(40).height(40)
-            Text('正在获取角色数据…').fontSize(14).opacity(0.7)
+            Text('正在获取角色数据…').fontSize(14).opacity(0.8)
           }.width('100%').margin({ top: 80 })
         } else if (this.errorText.length > 0) {
           Column({ space: 10 }) {
-            Text(this.errorText).fontSize(14).opacity(0.8).textAlign(TextAlign.Center)
+            Text(this.errorText).fontSize(14).opacity(0.9).textAlign(TextAlign.Center)
             Button('重试').onClick(() => this.load())
           }.width('90%').margin({ top: 80 })
         } else if (this.chars.length === 0) {
-          Text('暂无展示角色').fontSize(14).opacity(0.6).margin({ top: 80 })
+          Text('暂无展示角色').fontSize(14).opacity(0.8).margin({ top: 80 })
         } else {
           Scroll() {
             Grid() {
