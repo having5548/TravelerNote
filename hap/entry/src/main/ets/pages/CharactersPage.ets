@@ -28,6 +28,11 @@ export struct CharactersPage {
     this.loading = true;
     this.errorText = '';
     try {
+      // cookie_token 短效，先静默续期再查（-100 的主要根因）
+      try {
+        await CookieStore.shared().ensureFreshTokens();
+      } catch (e) {
+      }
       const deviceId: string = CookieStore.deviceId();
       const deviceFp: string = CookieStore.deviceFp();
       let uid: string = CookieStore.roleUid() ?? '';

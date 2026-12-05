@@ -488,6 +488,56 @@ export class CookieStore {
     return this.cookieToken() !== null && this.accountId() !== null;
   }
 
+  /**
+   * 强制刷新登录凭证：stoken → cookie_token / ltoken（不判断已有值是否为 null）。
+   * cookie_token 有效期很短，长期放置后 game_record / character/list 一律回 -100，
+   * 靠本方法续期；stoken 本身失效时返回 false。
+   */
+  async refreshTokens(): Promise<boolean> {
+    let stk = this.stoken();
+    let suid = this.stuid();
+    let curMidStr = this.mid() === null ? '' : (this.mid() as string);
+    if (stk === null || suid === null) {
+      return false;
+    }
+    let got = false;
+    let nowCookie = await MiyouApi.exchangeTokenByStoken(stk, curMidStr, suid,
+      this.deviceId(), this.deviceFp(), 4);
+    if (nowCookie !== null && nowCookie.token.length > 0) {
+      this.put('cookie_token', nowCookie.token);
+      let aid = nowCookie.aid.length > 0 ? nowCookie.aid : (nowCookie.uid.length > 0 ? nowCookie.uid : suid);
+      this.put('account_id', aid);
+      got = true;
+    }
+    let nowLtoken = await MiyouApi.exchangeTokenByStoken(stk, curMidStr, suid,
+      this.deviceId(), this.deviceFp(), 2);
+    if (nowLtoken !== null && nowLtoken.token.length > 0) {
+      this.put('ltoken', nowLtoken.token);
+      if (this.ltuid() === null) {
+        this.put('ltuid', nowLtoken.aid.length > 0 ? nowLtoken.aid : suid);
+      }
+      got = true;
+    }
+    return got;
+  }
+
+  /** 节流版刷新：2 小时内只刷一次；force 时不看时间戳。结果写进偏好供诊断。 */
+  async ensureFreshTokens(force: boolean = false): Promise<boolean> {
+    if (this.stoken() === null) {
+      return false;
+    }
+    let last = this.get('tokens_refreshed_at');
+    let lastAt = last === null ? 0 : parseInt(last, 10);
+    if (!force && !isNaN(lastAt) && Date.now() - lastAt < 2 * 3600 * 1000) {
+      return true;
+    }
+    let ok = await this.refreshTokens();
+    if (ok) {
+      this.put('tokens_refreshed_at', Date.now().toString());
+    }
+    return ok;
+  }
+
   /** 后台统一刷新所有账号的凭证，避免长期不用导致 cookie 失效（由 AccountStore 节流）。 */
   accountIdForDisplay(): string | null {
     return this.accountId();

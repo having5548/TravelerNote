@@ -78,7 +78,19 @@ export struct ToolsPage {
       if (parts.length === 0) {
         return;
       }
-      webview.WebCookieManager.configCookie(url, parts.join('; '));
+      // ArkWeb 的 configCookie 只按 URL 的 host 落 cookie；工具页会向
+      // webstatic / bbs.mihoyo.com 与 miyoushe.com 两族域发请求，逐 host 注入。
+      const hosts: string[] = [
+        'https://webstatic.mihoyo.com/',
+        'https://bbs.mihoyo.com/',
+        'https://api-takumi.mihoyo.com/',
+        'https://www.miyoushe.com/',
+        'https://m.miyoushe.com/'
+      ];
+      const jar = webview.WebCookieManager;
+      for (let i = 0; i < hosts.length; i++) {
+        jar.configCookie(hosts[i], parts.join('; '));
+      }
     } catch (e) {
     }
   }

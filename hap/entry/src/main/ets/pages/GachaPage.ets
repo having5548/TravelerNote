@@ -2,7 +2,8 @@
 import { router } from '@kit.ArkUI';
 import { GachaStore } from '../store/GachaStore';
 import { GachaPools } from '../store/GachaPools';
-import { GachaRecord } from '../core/Gacha';
+import { GachaRecord, GachaApi, GachaProgress, GachaAuthKey } from '../core/Gacha';
+import { CookieStore } from '../store/CookieStore';
 import { common } from '@kit.AbilityKit';
 import { CARD_PADDING, CARD_RADIUS, CARD_TITLE_SIZE, PageToolbar, avoidBottom } from './Ui';
 
@@ -22,11 +23,65 @@ interface PoolStat {
 struct GachaPage {
   @State stats: PoolStat[] = [];
   @State totalPulls: number = 0;
-  @State statusText: string = '';
+  @State statusText: string = '加载中…';
+  @State refreshing: boolean = false;
   records: GachaRecord[] = [];
 
   aboutToAppear(): void {
     this.load();
+    this.fetchRecords();
+  }
+
+  /** 联网拉取祈愿记录（stoken 换 authkey → 逐池翻页 → 落库 → 重新统计）。 */
+  async fetchRecords(): Promise<void> {
+    const ctx = getContext(this) as common.Context;
+    const stokenCookie: string = CookieStore.stokenCookieStr();
+    if (stokenCookie.length === 0) {
+      this.statusText = '未登录，请先在「更多 → 登录」添加账号';
+      return;
+    }
+    this.refreshing = true;
+    try {
+      const uid: string = CookieStore.roleUid() ?? '';
+      const region: string = CookieStore.roleRegion() ?? (uid.length > 0 && uid.startsWith('1') || uid.startsWith('2') || uid.startsWith('5') ? 'cn_gi01' : 'cn_gi01');
+      const deviceId: string = CookieStore.deviceId();
+      const deviceFp: string = CookieStore.deviceFp();
+      const key: GachaAuthKey | null = await GachaApi.requestAuthKey(stokenCookie, deviceId, deviceFp, uid, region);
+      if (key === null) {
+        this.statusText = '获取 authkey 失败（登录状态可能已过期，请重新登录）';
+        this.refreshing = false;
+        return;
+      }
+      const existing: GachaRecord[] = GachaStore.load(ctx);
+      const known: Set<string> = new Set<string>();
+      for (let i = 0; i < existing.length; i++) {
+        known.add(existing[i].id);
+      }
+      const result = await GachaApi.fetch(key, known.size > 0, known,
+        (pr: GachaProgress) => {
+          this.statusText = '正在拉取 ' + GachaApi.typeName(pr.type) +
+            ' 第 ' + pr.page + ' 页…（' + pr.totalFetched + ' 条）';
+        });
+      if (result.error !== null && result.records.length === 0) {
+        this.statusText = result.error === GachaApi.AUTH_EXPIRED
+          ? '拉取失败：登录状态已过期，请重新登录'
+          : '拉取失败：' + result.error;
+        this.refreshing = false;
+        return;
+      }
+      if (result.records.length > 0) {
+        const merged: GachaRecord[] = existing.concat(result.records);
+        GachaStore.save(ctx, merged);
+      }
+      this.refreshing = false;
+      this.load();
+      if (result.error !== null) {
+        this.statusText = '部分卡池拉取失败：' + result.error;
+      }
+    } catch (e) {
+      this.refreshing = false;
+      this.statusText = '拉取失败：网络错误';
+    }
   }
 
   load(): void {
@@ -61,7 +116,7 @@ struct GachaPage {
       }
       this.stats = out;
       this.totalPulls = total;
-      this.statusText = '';
+      this.statusText = pools.length === 0 ? '暂无记录，尝试联网拉取…' : '';
     } catch (e) {
       this.statusText = '记录加载失败或暂无数据';
     }

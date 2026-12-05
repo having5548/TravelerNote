@@ -8,6 +8,7 @@ import { CharactersPage } from './CharactersPage';
 import { NewsPage } from './NewsPage';
 import { AppBackgroundLayer } from './AppBackground';
 import { SettingsStore } from '../store/SettingsStore';
+import { CaptchaSolver } from '../core/CaptchaSolver';
 import { CARD_PADDING, CARD_RADIUS, CARD_TITLE_SIZE, TITLE_SIZE, avoidBottom, avoidTop, themeAccent } from './Ui';
 
 @Entry
@@ -45,6 +46,11 @@ struct Index {
   async refreshHome(): Promise<void> {
     this.refreshText = '刷新中…';
     try {
+      // cookie_token 有效期短，先静默续期（2 小时节流），再查数据
+      try {
+        await CookieStore.shared().ensureFreshTokens();
+      } catch (e) {
+      }
       const deviceId: string = CookieStore.deviceId();
       const deviceFp: string = CookieStore.deviceFp();
 
@@ -148,7 +154,14 @@ struct Index {
   /** 社区签到：仅由用户在首页手动点击触发，绝不自动调用。 */
   async signCommunity(): Promise<void> {
     try {
-      const r = await MiyouApi.signIn(CookieStore.fullCookie(), CookieStore.deviceId(), CookieStore.deviceFp());
+      let r = await MiyouApi.signIn(CookieStore.fullCookie(), CookieStore.deviceId(), CookieStore.deviceFp());
+      if (r.needCaptcha) {
+        const challenge = await this.resolveCommunityCaptcha();
+        if (challenge !== null && challenge.length > 0) {
+          r = await MiyouApi.signInWithChallenge(CookieStore.fullCookie(),
+            CookieStore.deviceId(), CookieStore.deviceFp(), challenge);
+        }
+      }
       if (r.ok && !r.alreadySigned) {
         this.communitySigned = true;
         this.communityText = '手动签到成功';
@@ -161,6 +174,71 @@ struct Index {
     } catch (e) {
       this.communityText = '手动签到失败：网络错误';
     }
+  }
+
+  /**
+   * 社区签到 1034 的极验流程：无感打码优先，拿不到弹网页手验；
+   * 结果交给 verifyVerification 换 x-rpc-challenge，换不到退回极验 challenge。
+   */
+  async resolveCommunityCaptcha(): Promise<string> {
+    const cookie = CookieStore.fullCookie();
+    const deviceId = CookieStore.deviceId();
+    const deviceFp = CookieStore.deviceFp();
+    const gc = await MiyouApi.createVerification(cookie, deviceId, deviceFp);
+    if (gc === null || gc.gt.length === 0) {
+      return '';
+    }
+    // 1) 无感打码（配置了打码服务才可用）
+    let validate = '';
+    let geetestChallenge = gc.challenge;
+    let seccode = '';
+    try {
+      const settings = SettingsStore.shared() as SettingsStore;
+      const solved = await CaptchaSolver.solve(settings, gc.gt, gc.challenge);
+      if (solved !== null) {
+        geetestChallenge = solved.challenge;
+        validate = solved.validate;
+        seccode = solved.validate + '|jordan';
+      }
+    } catch (e) {
+    }
+    // 2) 网页手动验证
+    if (validate.length === 0) {
+      AppStorage.setOrCreate('captcha_validate', '');
+      router.pushUrl({
+        url: 'pages/CaptchaPage',
+        params: { gt: gc.gt, challenge: gc.challenge, riskType: '', sessionId: '' }
+      });
+      // 等待 CaptchaPage 回传（最长 5 分钟）
+      let waited = 0;
+      while (waited < 300000) {
+        await new Promise<void>(res => setTimeout(res, 500));
+        waited += 500;
+        const v = AppStorage.get<string>('captcha_validate');
+        if (v !== undefined && v.length > 0) {
+          validate = v;
+          break;
+        }
+        // 用户从验证页返回且无结果 → 放弃
+        if (waited >= 3000 && v === '' ) {
+          break;
+        }
+      }
+      if (validate.length === 0) {
+        return '';
+      }
+      try {
+        const obj = JSON.parse(validate) as Record<string, string>;
+        geetestChallenge = obj['challenge'] !== undefined ? obj['challenge'] : geetestChallenge;
+        validate = obj['validate'] !== undefined ? obj['validate'] : '';
+        seccode = obj['seccode'] !== undefined ? obj['seccode'] : (validate + '|jordan');
+      } catch (e) {
+        return '';
+      }
+    }
+    const pass = await MiyouApi.verifyVerification(cookie, deviceId, deviceFp,
+      geetestChallenge, validate, seccode);
+    return pass !== null && pass.challenge.length > 0 ? pass.challenge : geetestChallenge;
   }
 
   openPage(name: string): void {
