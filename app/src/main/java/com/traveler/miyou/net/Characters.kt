@@ -101,6 +101,17 @@ data class CharacterDetail(
     val skills: List<SkillLevel>
 )
 
+/**
+ * 把接口里的 element 统一成 1-7 的数字。
+ * 老版本接口给数字（1 风 … 7 冰），2026 年起改成英文名（Anemo/Geo/Electro/Dendro/Hydro/Pyro/Cryo），两种都要认。
+ */
+fun elementCode(v: Any?): Int = when (v) {
+    is Number -> v.toInt().takeIf { it in 1..7 } ?: 0
+    is String -> listOf("Anemo", "Geo", "Electro", "Dendro", "Hydro", "Pyro", "Cryo")
+        .indexOf(v) + 1
+    else -> 0
+}
+
 /** 元素 id → 中文名（官方接口里 element 是数字）。 */
 fun elementName(element: Int): String = when (element) {
     1 -> "风"
@@ -272,7 +283,7 @@ fun parseCharacterList(raw: String): CharacterListResult {
                 OfficialCharacter(
                     id = c.optInt("id", 0),
                     name = c.optString("name", ""),
-                    element = c.optInt("element", 0),
+                    element = elementCode(c.opt("element")),
                     level = c.optInt("level", 0),
                     rarity = c.optInt("rarity", 0),
                     constellation = c.optInt("actived_constellation_num", 0),
