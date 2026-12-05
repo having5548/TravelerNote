@@ -152,10 +152,28 @@ export class CharacterDetailResult {
   }
 }
 
-/** 元素 id → 中文名（官方接口里 element 是数字）。 */
+/** 元素 id → 中文名（官方接口里 element 可能是数字，也可能是 'Cryo' 这样的英文名）。 */
 export function elementName(element: number): string {
   let names = ['', '风', '岩', '雷', '草', '水', '火', '冰'];
   return element >= 1 && element <= 7 ? names[element] : '';
+}
+
+/**
+ * 把接口里的 element 统一成 1-7 的数字。
+ * 2026 年起接口改回英文名（Cryo/Hydro/...），老版本给的是数字，两种都要认。
+ */
+export function elementCode(v: Object | undefined | null): number {
+  if (typeof v === 'number') {
+    let n: number = v as number;
+    return n >= 1 && n <= 7 ? n : 0;
+  }
+  let s: string = typeof v === 'string' ? v as string : '';
+  if (s.length === 0) {
+    return 0;
+  }
+  let keys: Array<string> = ['Anemo', 'Geo', 'Electro', 'Dendro', 'Hydro', 'Pyro', 'Cryo'];
+  let i: number = keys.indexOf(s);
+  return i >= 0 ? i + 1 : 0;
 }
 
 /**
@@ -428,7 +446,7 @@ export function parseCharacterList(raw: string): CharacterListResult {
       let ch = new OfficialCharacter();
       ch.id = J.num(c, 'id');
       ch.name = J.str(c, 'name');
-      ch.element = J.num(c, 'element');
+      ch.element = elementCode(c['element']);
       ch.level = J.num(c, 'level');
       ch.rarity = J.num(c, 'rarity');
       ch.constellation = J.num(c, 'actived_constellation_num');
