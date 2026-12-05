@@ -12,6 +12,7 @@ import { AppBackgroundLayer } from './AppBackground';
 import { SettingsStore } from '../store/SettingsStore';
 import { CaptchaSolver } from '../core/CaptchaSolver';
 import { CARD_PADDING, CARD_RADIUS, CARD_TITLE_SIZE, TITLE_SIZE, avoidBottom, avoidTop, themeAccent } from './Ui';
+import { LunaAward, LunaResignInfo, LunaSignResult } from '../core/Models';
 
 /** 树脂/宝钱回满时间：与 Android resinFullText 同口径（绝对时刻 + 相对剩余）。 */
 function resinFullText(seconds: number): string {
@@ -27,6 +28,19 @@ function resinFullText(seconds: number): string {
   return '　回满于 ' + hh + ':' + mm + '（约' + human + '后）';
 }
 
+/** 网页手验回传的极验三件套（补签重试用）。 */
+class CaptchaPass {
+  challenge: string;
+  validate: string;
+  seccode: string;
+
+  constructor(challenge: string, validate: string, seccode: string) {
+    this.challenge = challenge;
+    this.validate = validate;
+    this.seccode = seccode;
+  }
+}
+
 @Entry
 @Component
 struct Index {
@@ -39,9 +53,13 @@ struct Index {
   @State resinCoinText: string = '洞天宝钱：--';
   @State expedText: string = '派遣：--';
   @State dailyText: string = '委托：--';
-  @State calendarText: string = '旅行日历：--';
+  @State calendarSummary: string = '旅行日历：--';
+  @State calendarAwards: Array<LunaAward> = [];
+  @State resignHint: string = '';
+  @State resignEnabled: boolean = false;
   @State signToday: boolean = false;
   @State signedDays: number = 0;
+  private resignInfo: LunaResignInfo | null = null;
   @State refreshText: string = '刷新';
   @State bgSource: number = 0;
   @State accountIds: string[] = [];
@@ -165,26 +183,240 @@ struct Index {
         this.resinText = '树脂：获取失败';
       }
 
-      // 旅行日历（与 Android 同口径：本月签到进度 + 今日可领奖励），不是活动日历
+      // 旅行日历（与 Android MainActivity.kt:922-957 同口径：本月签到进度 + 逐日奖励格子 + 补签）
       try {
         const home = await MiyouApi.fetchLunaHome(lunaCookie, deviceId);
-        const awards = home.awards;
-        const index: number = this.signToday ? Math.max(0, this.signedDays - 1) : this.signedDays;
-        const today = index < awards.length ? awards[index] : null;
+        const awards: Array<LunaAward> = home.awards;
+        this.calendarAwards = awards;
+        const todayIndex: number = this.signToday ? Math.max(0, this.signedDays - 1) : this.signedDays;
+        const today: LunaAward | null = todayIndex < awards.length ? awards[todayIndex] : null;
         if (today === null) {
-          this.calendarText = awards.length === 0
-            ? '旅行日历：暂未获取到本月签到奖励'
-            : ('旅行日历：本月已签 ' + this.signedDays + ' 天');
+          this.calendarSummary = awards.length === 0
+            ? (home.message.length === 0 ? '暂未获取到本月签到奖励'
+              : '暂未获取到本月签到奖励（' + home.message + '）')
+            : ('本月已签 ' + this.signedDays + ' 天');
+        } else if (this.signToday) {
+          this.calendarSummary = '本月已签 ' + this.signedDays + ' 天 · 今日已领 ' + today.name + ' ×' + today.cnt;
         } else {
-          this.calendarText = '旅行日历：本月已签 ' + this.signedDays + ' 天 · ' +
-            (this.signToday ? '今日已领 ' : '今日可领 ') + today.name + ' ×' + today.cnt;
+          this.calendarSummary = '本月已签 ' + this.signedDays + ' 天 · 今日可领 ' + today.name + ' ×' + today.cnt;
         }
       } catch (e) {
-        this.calendarText = '旅行日历：获取失败';
+        this.calendarAwards = [];
+        this.calendarSummary = '暂未获取到本月签到奖励';
+      }
+
+      // 补签信息（只读）：本月漏签天数与每次消耗的米游币；hint 四态与 Android 一致
+      if (uid.length > 0) {
+        try {
+          const resign: LunaResignInfo = await MiyouApi.fetchLunaResignInfo(lunaCookie, deviceId, uid, region);
+          this.resignInfo = resign;
+          this.resignEnabled = resign.message.length === 0 && resign.canResign;
+          if (resign.message.length > 0) {
+            this.resignHint = '补签信息暂时查不到';
+          } else if (resign.missedDays <= 0) {
+            this.resignHint = '本月没有漏签，不用补';
+          } else if (resign.coinCost <= 0) {
+            this.resignHint = '本月漏签 ' + resign.missedDays + ' 天 · 可用补签卡';
+          } else {
+            this.resignHint = '本月漏签 ' + resign.missedDays + ' 天 · 补一次 ' + resign.coinCost + ' 米游币';
+          }
+        } catch (e) {
+          this.resignInfo = null;
+          this.resignEnabled = false;
+          this.resignHint = '补签信息暂时查不到';
+        }
+      } else {
+        this.resignInfo = null;
+        this.resignEnabled = false;
+        this.resignHint = '';
       }
     } finally {
       this.refreshText = '刷新';
     }
+  }
+
+  /** 点「补签」：先按 resign_info 算清代价让用户确认，再发 /event/luna/resign（对齐 Android resignLunaReward）。 */
+  resignLunaReward(): void {
+    const info: LunaResignInfo | null = this.resignInfo;
+    if (info === null || !info.canResign) {
+      const why: string = info === null ? '补签信息暂时查不到'
+        : (info.missedDays <= 0 ? '本月没有漏签，不用补' : '今日补签次数已用完');
+      promptAction.showDialog({ title: '补签', message: why, buttons: [{ text: '知道了', color: '#007DFF' }] })
+        .catch(() => {
+        });
+      return;
+    }
+    if (info.coinCost > 0 && info.coinCount > 0 && info.coinCount < info.coinCost) {
+      promptAction.showDialog({
+        title: '补签',
+        message: '米游币不足：需要 ' + info.coinCost + '，当前 ' + info.coinCount,
+        buttons: [{ text: '知道了', color: '#007DFF' }]
+      }).catch(() => {
+      });
+      return;
+    }
+    const message: string = info.coinCost > 0
+      ? ('本月漏签 ' + info.missedDays + ' 天。补签一次消耗 ' + info.coinCost + ' 米游币（当前 ' + info.coinCount +
+        '），确定补吗？')
+      : ('本月漏签 ' + info.missedDays + ' 天，确定使用补签卡补一次吗？');
+    promptAction.showDialog({
+      title: '补签',
+      message: message,
+      buttons: [{ text: '取消', color: '#666666' }, { text: '补签', color: '#007DFF' }]
+    }).then((res) => {
+      if (res.index === 1) {
+        this.doResignLuna();
+      }
+    }).catch(() => {
+    });
+  }
+
+  /** 执行补签：遇到极验先无感打码，失败再拉网页手验，最后弹出结果并刷新首页。 */
+  async doResignLuna(): Promise<void> {
+    promptAction.showToast({ message: '正在补签…' });
+    let result: LunaSignResult | null = null;
+    try {
+      const uid: string = CookieStore.roleUid() ?? '';
+      const region: string = CookieStore.roleRegion() ?? '';
+      if (uid.length === 0) {
+        result = null;
+      } else {
+        const cookie: string = CookieStore.lunaCookieFor(uid, region);
+        const deviceId: string = CookieStore.deviceId();
+        let r: LunaSignResult = await MiyouApi.resignLuna(cookie, deviceId, uid, region);
+        if (r.needCaptcha) {
+          const pass: CaptchaPass | null = await this.solveCaptchaPass(r.gt, r.challenge);
+          if (pass !== null) {
+            r = await MiyouApi.resignLuna(cookie, deviceId, uid, region, pass.challenge, pass.validate, pass.seccode);
+          }
+        }
+        result = r;
+      }
+    } catch (e) {
+      result = null;
+    }
+    let text: string;
+    if (result === null) {
+      text = '网络错误';
+    } else if (result.ok && result.already) {
+      text = '这次补签没有生效（今日已签或没有可补的日期）';
+    } else if (result.ok) {
+      text = '补签成功，奖励会发到游戏内邮件';
+    } else {
+      text = '补签失败：' + result.message;
+    }
+    promptAction.showDialog({ title: '补签', message: text, buttons: [{ text: '关闭', color: '#007DFF' }] })
+      .catch(() => {
+      });
+    // 成功要更新漏签天数/日历/米游币，失败也要拿最新状态
+    this.refreshHome();
+  }
+
+  /** 极验：先无感打码，拿不到就弹网页手验；返回 null 表示用户放弃。 */
+  async solveCaptchaPass(gt: string, challenge: string): Promise<CaptchaPass | null> {
+    if (gt.length === 0) {
+      return null;
+    }
+    try {
+      const settings = SettingsStore.shared() as SettingsStore;
+      const solved = await CaptchaSolver.solve(settings, gt, challenge);
+      if (solved !== null) {
+        return new CaptchaPass(solved.challenge, solved.validate, solved.validate + '|jordan');
+      }
+    } catch (e) {
+    }
+    AppStorage.setOrCreate('captcha_validate', '');
+    router.pushUrl({
+      url: 'pages/CaptchaPage',
+      params: { gt: gt, challenge: challenge, riskType: '', sessionId: '' }
+    });
+    let waited = 0;
+    while (waited < 300000) {
+      await new Promise<void>(res => setTimeout(res, 500));
+      waited += 500;
+      const v = AppStorage.get<string>('captcha_validate');
+      if (v !== undefined && v.length > 0) {
+        try {
+          const obj = JSON.parse(v) as Record<string, string>;
+          const ch: string = obj['challenge'] !== undefined && obj['challenge'].length > 0
+            ? obj['challenge'] : challenge;
+          const va: string = obj['validate'] !== undefined ? obj['validate'] : '';
+          const sc: string = obj['seccode'] !== undefined ? obj['seccode'] : (va + '|jordan');
+          if (va.length === 0) {
+            return null;
+          }
+          return new CaptchaPass(ch, va, sc);
+        } catch (e) {
+          return null;
+        }
+      }
+      if (waited >= 3000 && v === '') {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /** 单日签到格子：今天高亮、已签填色、未签留白（对齐 Android CalendarVH 配色）。 */
+  @Builder
+  calendarCell(day: number, award: LunaAward | null, done: boolean, isToday: boolean) {
+    Column({ space: 1 }) {
+      Text(day.toString())
+        .fontSize(10)
+        .fontColor(isToday ? themeAccent() : (done ? '#99000000' : undefined))
+      if (award !== null && award.icon.length > 0) {
+        Image(award.icon)
+          .width(24)
+          .height(24)
+          .objectFit(ImageFit.Contain)
+          .opacity(done || isToday ? 1 : 0.55)
+      } else {
+        Text('·').fontSize(16).opacity(0.35)
+      }
+      Text(award !== null && award.cnt > 0 ? ('×' + award.cnt) : ' ')
+        .fontSize(10)
+        .maxLines(1)
+        .opacity(0.75)
+    }
+    .layoutWeight(1)
+    .padding({ top: 4, bottom: 4 })
+    .borderRadius(10)
+    .backgroundColor(isToday ? '#33' + themeAccent().replace('#', '')
+      : (done ? '#22888888' : '#11888888'))
+  }
+
+  /** 格子行号数组：按奖励天数动态算行数，避免写死。 */
+  calendarRows(): Array<number> {
+    const rows: number = Math.ceil(this.calendarAwards.length / 7);
+    const out: Array<number> = [];
+    for (let i = 0; i < rows; i++) {
+      out.push(i);
+    }
+    return out;
+  }
+
+  /** 本月奖励格子：7 列一行，按签到进度高亮（对齐 Android item_calendar_day + COLUMNS=7）。 */
+  @Builder
+  calendarGrid() {
+    Column({ space: 4 }) {
+      ForEach(this.calendarRows(), (row: number) => {
+        if (row * 7 < this.calendarAwards.length) {
+          Row({ space: 4 }) {
+            ForEach([0, 1, 2, 3, 4, 5, 6], (col: number) => {
+              if (row * 7 + col < this.calendarAwards.length) {
+                this.calendarCell(row * 7 + col + 1, this.calendarAwards[row * 7 + col],
+                  row * 7 + col + 1 <= this.signedDays,
+                  (row * 7 + col) === (this.signToday ? Math.max(0, this.signedDays - 1) : this.signedDays))
+              } else {
+                Row().layoutWeight(1)
+              }
+            }, (col: number) => 'c' + row + '-' + col)
+          }
+          .width('100%')
+        }
+      }, (row: number) => 'r' + row)
+    }
+    .width('100%')
   }
 
   /** 社区签到：仅由用户在首页手动点击触发，绝不自动调用。 */
@@ -477,10 +709,43 @@ struct Index {
         .padding(CARD_PADDING)
         .borderRadius(CARD_RADIUS)
         .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-        // 旅行日历摘要
+        // 旅行日历（对齐 Android item_calendar.xml：标题 + 摘要 + 7 列格子 + 说明 + 补签行）
         Column({ space: 6 }) {
-          Text('旅行日历').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
-          Text(this.calendarText).fontSize(14).opacity(0.85)
+          Row({ space: 8 }) {
+            Image($r('app.media.ic_calendar'))
+              .width(22)
+              .height(22)
+              .fillColor(themeAccent())
+            Text('旅行日历').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
+          }
+          .width('100%')
+
+          Text(this.calendarSummary).fontSize(12).opacity(0.75)
+            .width('100%').textAlign(TextAlign.Start)
+
+          if (this.calendarAwards.length > 0) {
+            this.calendarGrid()
+            Text('按本月签到次数依次领取，格子里的图标就是当天奖励')
+              .fontSize(10)
+              .opacity(0.55)
+              .width('100%')
+          }
+
+          if (this.resignHint.length > 0) {
+            Row({ space: 8 }) {
+              Text(this.resignHint).fontSize(11).opacity(0.7).layoutWeight(1)
+                .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Button('补签')
+                .fontSize(12)
+                .height(30)
+                .padding({ left: 16, right: 16 })
+                .enabled(this.resignEnabled)
+                .opacity(this.resignEnabled ? 1 : 0.4)
+                .onClick(() => this.resignLunaReward())
+            }
+            .width('100%')
+            .margin({ top: 4 })
+          }
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
