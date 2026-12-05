@@ -200,7 +200,17 @@ struct Index {
         this.communitySigned = true;
         this.communityText = '今日已签';
       } else {
-        this.communityText = r.message.startsWith('签到失败') ? r.message : '手动签到失败：' + r.message;
+        // 统一成单前缀：剥掉 API 可能自带的前缀，空消息给兜底文案
+        let msg: string = (r.message === undefined || r.message === null) ? '' : r.message;
+        for (const prefix of ['手动签到失败：', '签到失败：', '签到失败:', '打卡失败：']) {
+          while (msg.indexOf(prefix) === 0) {
+            msg = msg.substring(prefix.length);
+          }
+        }
+        if (msg.length === 0) {
+          msg = '请稍后重试';
+        }
+        this.communityText = '签到失败：' + msg;
       }
     } catch (e) {
       this.communityText = '手动签到失败：网络错误';

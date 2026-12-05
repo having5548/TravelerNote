@@ -184,11 +184,15 @@ export class MiyouApi {
     if (parsed.retcode === 1034) {
       return new SignResult(false, false, true, '需要人机验证', resp.body);
     }
-    if (parsed.retcode === -5003) {
+    if (parsed.retcode === -5003 || parsed.retcode === 1008) {
       return new SignResult(true, true, false, MiyouApi.blankTo(parsed.message, '社区今日已签到'), resp.body);
     }
+    // 与 signIn 同口径：人机验证后重试若撞上「重复打卡」，说明今天其实已经签过
+    if (parsed.message.indexOf('重复打卡') >= 0 || parsed.message.indexOf('已签到') >= 0) {
+      return new SignResult(true, true, false, parsed.message, resp.body);
+    }
     let msg = MiyouApi.blankTo(parsed.message, 'retcode=' + parsed.retcode);
-    return new SignResult(false, false, false, '签到失败：' + msg, resp.body);
+    return new SignResult(false, false, false, msg, resp.body);
   }
 
   /** 初始化社区签到的人机验证（极验）。 */
