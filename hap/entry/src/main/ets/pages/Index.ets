@@ -1,6 +1,5 @@
 // 首页（对应 Android MainActivity + activity_main.xml）：
 // 底部四页签：首页 / 我的角色 / 游戏资讯 / 更多；账号管理卡在「更多」。
-import * as ActCalendarFetcher from '../core/ActCalendar';
 import { router, promptAction } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { AccountStore, AccountRefresher } from '../store/AccountStore';
@@ -13,6 +12,20 @@ import { AppBackgroundLayer } from './AppBackground';
 import { SettingsStore } from '../store/SettingsStore';
 import { CaptchaSolver } from '../core/CaptchaSolver';
 import { CARD_PADDING, CARD_RADIUS, CARD_TITLE_SIZE, TITLE_SIZE, avoidBottom, avoidTop, themeAccent } from './Ui';
+
+/** 树脂/宝钱回满时间：与 Android resinFullText 同口径（绝对时刻 + 相对剩余）。 */
+function resinFullText(seconds: number): string {
+  if (seconds <= 0) {
+    return '　已回满';
+  }
+  const full: Date = new Date(Date.now() + seconds * 1000);
+  const hh: string = full.getHours() < 10 ? '0' + full.getHours() : '' + full.getHours();
+  const mm: string = full.getMinutes() < 10 ? '0' + full.getMinutes() : '' + full.getMinutes();
+  const h: number = Math.floor(seconds / 3600);
+  const m: number = Math.floor((seconds % 3600) / 60);
+  const human: string = h > 0 ? h + '小时' + m + '分' : m + '分钟';
+  return '　回满于 ' + hh + ':' + mm + '（约' + human + '后）';
+}
 
 @Entry
 @Component
@@ -27,6 +40,8 @@ struct Index {
   @State expedText: string = '派遣：--';
   @State dailyText: string = '委托：--';
   @State calendarText: string = '旅行日历：--';
+  @State signToday: boolean = false;
+  @State signedDays: number = 0;
   @State refreshText: string = '刷新';
   @State bgSource: number = 0;
   @State accountIds: string[] = [];
@@ -94,10 +109,14 @@ struct Index {
         if (info.message.length > 0) {
           this.signText = '状态查询失败：' + info.message;
         } else if (info.isSign) {
+          this.signToday = true;
+          this.signedDays = info.totalSignDay;
           this.signText = '今日已签到（连续 ' + info.totalSignDay + ' 天）';
         } else if (info.firstBind) {
           this.signText = '需先在游戏内手动签到一次';
         } else {
+          this.signToday = false;
+          this.signedDays = info.totalSignDay;
           this.signText = '今日尚未签到，本月已签 ' + info.totalSignDay + ' 天';
         }
       } catch (e) {
@@ -128,7 +147,8 @@ struct Index {
         const stokenCookie: string = CookieStore.stokenCookieStr();
         const resp = await MiyouApi.fetchWidgetResin(CookieStore.stokenCookieStr(), deviceId, deviceFp);
         if (resp.note !== null) {
-          this.resinText = '原粹树脂 ' + resp.note.currentResin + ' / ' + resp.note.maxResin;
+          this.resinText = '原粹树脂 ' + resp.note.currentResin + ' / ' + resp.note.maxResin +
+            resinFullText(resp.note.resinRecoveryTime);
           this.resinCoinText = '洞天宝钱 ' + resp.note.currentHomeCoin + ' / ' + resp.note.maxHomeCoin;
           const exps = resp.note.expeditions;
           if (exps.length > 0) {
@@ -145,35 +165,20 @@ struct Index {
         this.resinText = '树脂：获取失败';
       }
 
-      // 旅行日历摘要（本月签到奖励）
+      // 旅行日历（与 Android 同口径：本月签到进度 + 今日可领奖励），不是活动日历
       try {
         const home = await MiyouApi.fetchLunaHome(lunaCookie, deviceId);
-        const signedDays: number = home.awards.length;
-        const todayAward: string = signedDays > 0 ? home.awards[signedDays - 1].name : '无';
-        this.calendarText = '旅行日历：本月已签 ' + signedDays + ' 天，今日奖励：' + todayAward;
-      try {
-        const acts = await ActCalendarFetcher.fetchActCalendar(CookieStore.recordCookieStr(), CookieStore.deviceId(), CookieStore.deviceFp(), uid, region);
-        const now: number = Date.now();
-        const live: ActCalendarFetcher.NewsAct[] = acts.acts.filter((a: ActCalendarFetcher.NewsAct): boolean =>
-          (a.endMs === 0 || a.endMs > now) && (a.startMs === 0 || a.startMs <= now));
-        live.sort((x: ActCalendarFetcher.NewsAct, y: ActCalendarFetcher.NewsAct): number => x.endMs - y.endMs);
-        if (live.length > 0) {
-          const lines: string[] = [];
-          for (let i = 0; i < Math.min(3, live.length); i++) {
-            const a = live[i];
-            if (a.endMs === 0) {
-              lines.push(a.name);
-              continue;
-            }
-            const left: number = a.endMs - now;
-            const days: number = Math.floor(left / 86400000);
-            const hours: number = Math.floor((left % 86400000) / 3600000);
-            lines.push(a.name + (days > 0 ? ' 剩' + days + '天' + hours + '时' : ' 剩' + hours + '时'));
-          }
-          this.calendarText = '旅行日历：' + lines.join('；');
+        const awards = home.awards;
+        const index: number = this.signToday ? Math.max(0, this.signedDays - 1) : this.signedDays;
+        const today = index < awards.length ? awards[index] : null;
+        if (today === null) {
+          this.calendarText = awards.length === 0
+            ? '旅行日历：暂未获取到本月签到奖励'
+            : ('旅行日历：本月已签 ' + this.signedDays + ' 天');
+        } else {
+          this.calendarText = '旅行日历：本月已签 ' + this.signedDays + ' 天 · ' +
+            (this.signToday ? '今日已领 ' : '今日可领 ') + today.name + ' ×' + today.cnt;
         }
-      } catch (e) {
-      }
       } catch (e) {
         this.calendarText = '旅行日历：获取失败';
       }
