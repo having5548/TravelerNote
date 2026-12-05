@@ -3,6 +3,7 @@
 import { router } from '@kit.ArkUI';
 import { promptAction } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { bundleManager } from '@kit.AbilityKit';
 import fs from '@ohos.file.fs';
@@ -10,6 +11,7 @@ import { AccountStore, AccountRefresher } from '../store/AccountStore';
 import { CookieStore } from '../store/CookieStore';
 import { SettingsStore } from '../store/SettingsStore';
 import { AppBackgroundLayer } from './AppBackground';
+import { PageToolbar, themeAccent, avoidBottom } from './Ui';
 
 /** 主题强调色板：Blue/Teal/Purple/Rose/Orange/Green（与 Android 六套色板对应）。 */
 const ACCENT_COLORS: Array<string> = ['#5B6CF0', '#00897B', '#8E24AA', '#E91E63', '#F57C00', '#43A047'];
@@ -39,6 +41,7 @@ struct SettingsPage {
       const st: SettingsStore = s as SettingsStore;
       this.accent = st.getThemeAccent();
       this.nightMode = st.getNightMode();
+      hilog.info(0xC0DE, 'Night', 'load pref=%{public}d', this.nightMode);
       this.bgSource = st.getBackgroundSource();
       this.seamlessCaptcha = st.getSeamlessCaptcha();
     }
@@ -90,6 +93,7 @@ struct SettingsPage {
     this.nightMode = v;
     try {
       const ctx = getContext(this).getApplicationContext() as common.ApplicationContext;
+      hilog.info(0xC0DE, 'Night', 'set v=%{public}d', v);
       if (v === 1) {
         ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT);
       } else if (v === 2) {
@@ -98,6 +102,7 @@ struct SettingsPage {
         ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
       }
     } catch (e) {
+      hilog.error(0xC0DE, 'Night', 'setColorMode failed: ' + JSON.stringify(e));
     }
   }
 
@@ -215,8 +220,9 @@ struct SettingsPage {
       .fontSize(13)
       .padding({ left: 14, right: 14, top: 7, bottom: 7 })
       .borderRadius(16)
-      .backgroundColor(selected ? '#3D5AF1' : $r('sys.color.ohos_id_color_card_bg'))
+      .backgroundColor(selected ? themeAccent() : $r('sys.color.ohos_id_color_card_bg'))
       .fontColor(selected ? Color.White : undefined)
+      .maxLines(1)
       .onClick(() => onTap())
   }
 
@@ -224,12 +230,7 @@ struct SettingsPage {
     Stack() {
       AppBackgroundLayer({ source: this.bgSource })
       Column() {
-        Row({ space: 12 }) {
-          Text('设置').fontSize(22).fontWeight(FontWeight.Bold).layoutWeight(1)
-          Button('返回').onClick(() => router.back())
-        }
-        .width('94%')
-        .padding({ top: 12, bottom: 8 })
+        PageToolbar({ title: '设置', onBack: (): void => router.back() })
 
         Scroll() {
           Column({ space: 10 }) {
@@ -244,7 +245,8 @@ struct SettingsPage {
                 Button('添加账号').fontSize(13).onClick(() => {
                   router.pushUrl({ url: 'pages/LoginPage', params: { addAccount: true } });
                 })
-                Button('退出登录').fontSize(13).backgroundColor('#888888').onClick(() => this.logout())
+                Button('退出登录').fontSize(13).backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+                  .fontColor(Color.Gray).onClick(() => this.logout())
               }
               ForEach(this.accountIds, (id: string) => {
                 Row() {
@@ -268,8 +270,8 @@ struct SettingsPage {
             }
             .alignItems(HorizontalAlign.Start)
             .width('100%')
-            .padding(14)
-            .borderRadius(12)
+            .padding(16)
+            .borderRadius(16)
             .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
 
             // 外观卡
@@ -303,24 +305,36 @@ struct SettingsPage {
                 }, (c: string) => c)
               }
               Row({ space: 8 }) {
-                Text('暗夜模式').fontSize(14).opacity(0.8).layoutWeight(1)
-                this.pickRow('跟随系统', this.nightMode === 0, (): void => this.setNightMode(0))
-                this.pickRow('浅色', this.nightMode === 1, (): void => this.setNightMode(1))
-                this.pickRow('深色', this.nightMode === 2, (): void => this.setNightMode(2))
+                Text('暗夜模式').fontSize(14).opacity(0.8).width(84)
+                ForEach([0, 1, 2], (nv: number) => {
+                  Text(['跟随系统', '浅色', '深色'][nv])
+                    .fontSize(13)
+                    .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+                    .borderRadius(16)
+                    .backgroundColor(this.nightMode === nv ? themeAccent() : $r('sys.color.ohos_id_color_card_bg'))
+                    .fontColor(this.nightMode === nv ? Color.White : undefined)
+                    .onClick((): void => this.setNightMode(nv))
+                }, (nv: number) => 'night' + nv + '-' + (this.nightMode === nv ? '1' : '0'))
               }
               .width('100%')
               Row({ space: 8 }) {
-                Text('软件背景').fontSize(14).opacity(0.8).layoutWeight(1)
-                this.pickRow('无', this.bgSource === 0, (): void => this.setBgSource(0))
-                this.pickRow('每日随机图片', this.bgSource === 1, (): void => this.setBgSource(1))
-                this.pickRow('必应每日一图', this.bgSource === 2, (): void => this.setBgSource(2))
+                Text('软件背景').fontSize(14).opacity(0.8).width(84)
+                ForEach([0, 1, 2], (bv: number) => {
+                  Text(['无', '每日随机图', '必应每日图'][bv])
+                    .fontSize(13)
+                    .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+                    .borderRadius(16)
+                    .backgroundColor(this.bgSource === bv ? themeAccent() : $r('sys.color.ohos_id_color_card_bg'))
+                    .fontColor(this.bgSource === bv ? Color.White : undefined)
+                    .onClick((): void => this.setBgSource(bv))
+                }, (bv: number) => 'bg' + bv + '-' + (this.bgSource === bv ? '1' : '0'))
               }
               .width('100%')
             }
             .alignItems(HorizontalAlign.Start)
             .width('100%')
-            .padding(14)
-            .borderRadius(12)
+            .padding(16)
+            .borderRadius(16)
             .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
 
             // 验证卡
@@ -332,12 +346,14 @@ struct SettingsPage {
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
-              Toggle({ type: ToggleType.Switch, isOn: this.seamlessCaptcha })
+              // $$ 双向绑定：视觉状态以 @State 为唯一事实源，点击立即切换
+              Toggle({ type: ToggleType.Switch, isOn: $$this.seamlessCaptcha })
+                .selectedColor(themeAccent())
                 .onChange((on: boolean) => this.setSeamless(on))
             }
             .width('100%')
-            .padding(14)
-            .borderRadius(12)
+            .padding(16)
+            .borderRadius(16)
             .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
 
             // 清除缓存
@@ -346,23 +362,10 @@ struct SettingsPage {
               Text(this.cacheSizeText).fontSize(13).opacity(0.7)
             }
             .width('100%')
-            .padding(14)
-            .borderRadius(12)
+            .padding(16)
+            .borderRadius(16)
             .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
             .onClick(() => this.clearCache())
-
-            // 免责声明入口
-            Row() {
-              Text('免责声明').fontSize(15).layoutWeight(1)
-              Text('查看 ›').fontSize(13).opacity(0.7)
-            }
-            .width('100%')
-            .padding(14)
-            .borderRadius(12)
-            .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-            .onClick(() => {
-              router.pushUrl({ url: 'pages/OnboardingPage', params: { review: true } });
-            })
 
             // 关于
             Column({ space: 6 }) {
@@ -373,11 +376,12 @@ struct SettingsPage {
             }
             .alignItems(HorizontalAlign.Start)
             .width('100%')
-            .padding(14)
-            .borderRadius(12)
+            .padding(16)
+            .borderRadius(16)
             .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
           }
           .width('94%')
+          .padding({ bottom: 16 + avoidBottom() })
           .constraintSize({ minHeight: '100%' })
         }
         .scrollBar(BarState.Auto)

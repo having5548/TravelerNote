@@ -1,5 +1,6 @@
 // 游戏资讯（公告分区，对应 Android 资讯页）：分类 chips + 分组列表 + 公告正文详情
 import { Announcement, AnnouncementGroup, NewsNotice, fetchAnnouncementContents } from '../core/Announcement';
+import { themeAccent } from './Ui';
 
 /** 资讯分类：0 游戏公告 / 1 游戏进行活动 / 2 当前进行卡池 / 3 千星奇域活动 / 4 其他。 */
 const FILTER_LABELS: Array<string> = ['游戏公告', '游戏进行活动', '当前进行卡池', '千星奇域活动', '其他'];
@@ -101,7 +102,7 @@ export struct NewsPage {
       .fontSize(13)
       .padding({ left: 14, right: 14, top: 6, bottom: 6 })
       .borderRadius(16)
-      .backgroundColor(this.filter === index ? '#3D5AF1' : $r('sys.color.ohos_id_color_card_bg'))
+      .backgroundColor(this.filter === index ? themeAccent() : $r('sys.color.ohos_id_color_card_bg'))
       .fontColor(this.filter === index ? Color.White : undefined)
       .onClick(() => {
         this.filter = index;
@@ -118,7 +119,7 @@ export struct NewsPage {
       }
       Row() {
         Text(n.tagLabel.length > 0 ? n.tagLabel : n.typeLabel).fontSize(11).opacity(0.5).layoutWeight(1)
-        Text('查看详情').fontSize(12).fontColor('#3D5AF1').onClick(() => this.openDetail(n))
+        Text('查看详情').fontSize(12).fontColor(themeAccent()).onClick(() => this.openDetail(n))
       }
       .width('100%')
     }
@@ -187,8 +188,8 @@ export struct NewsPage {
   build() {
     Stack() {
       Column() {
-        Text('游戏资讯').fontSize(20).fontWeight(FontWeight.Bold)
-          .width('94%').padding({ top: 12, bottom: 8 })
+        Text('游戏资讯').fontSize(22).fontWeight(FontWeight.Bold)
+          .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 8 })
         Scroll() {
           Row({ space: 8 }) {
             ForEach(FILTER_LABELS, (label: string, index: number) => {

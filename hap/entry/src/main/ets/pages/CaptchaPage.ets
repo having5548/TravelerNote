@@ -1,6 +1,7 @@
 // 极验验证码承载页（对应 CaptchaActivity.kt）：Web 内嵌 geetest，结果回传 AppStorage
 import { router } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
+import { PAGE_PADDING, TITLE_SIZE, BackButton, avoidTop } from './Ui';
 
 interface CaptchaParams {
   gt?: string;
@@ -85,12 +86,12 @@ struct CaptchaPage {
 
   build() {
     Column() {
-      Row({ space: 12 }) {
-        Text('人机验证').fontSize(18).fontWeight(FontWeight.Bold).layoutWeight(1)
-        Button('取消').onClick(() => this.finishWith(''))
+      Row({ space: 8 }) {
+        BackButton({ onBack: (): void => this.finishWith('') })
+        Text('人机验证').fontSize(TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
       }
-      .width('94%')
-      .padding(12)
+      .width('100%')
+      .padding({ left: 4, right: PAGE_PADDING, top: 8 + avoidTop(), bottom: 8 })
       Web({ src: 'https://www.miyoushe.com/', controller: this.controller })
         .javaScriptAccess(true)
         .domStorageAccess(true)

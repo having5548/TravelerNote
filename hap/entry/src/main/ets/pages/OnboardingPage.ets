@@ -1,9 +1,11 @@
 // 首次引导 / 免责声明（对应 OnboardingActivity.kt）：必须手打同意语才能继续；review 模式只读
 import { router } from '@kit.ArkUI';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { common } from '@kit.AbilityKit';
 import { SettingsStore } from '../store/SettingsStore';
+import { PageToolbar } from './Ui';
 
-const AGREE_PHRASE = '我已仔细阅读免责声明与隐私政策，并同意上述条款';
+const AGREE_PHRASE = '我同意上述条款';
 
 const DISCLAIMER =
   '免责声明与隐私政策\n\n' +
@@ -22,21 +24,23 @@ interface ReviewParams {
 @Component
 struct OnboardingPage {
   @State input: string = '';
+  @State ok: boolean = false;
   @State review: boolean = false;
 
   aboutToAppear(): void {
-    const params = router.getParams() as ReviewParams | null;
+    const params = (router.getParams() ?? null) as ReviewParams | null;
     if (params !== null) {
       this.review = params.review === true;
     }
   }
 
-  get matched(): boolean {
-    return this.input.trim() === AGREE_PHRASE;
+  isMatched(s: string): boolean {
+    const strip = (x: string): string => x.replace(/[\s\u3000]+/g, '');
+    return strip(s) === strip(AGREE_PHRASE);
   }
 
   agree(): void {
-    if (!this.matched) {
+    if (!this.ok) {
       return;
     }
     SettingsStore.onboardingDone = true;
@@ -49,10 +53,11 @@ struct OnboardingPage {
 
   build() {
     Column() {
-      Text(this.review ? '免责声明' : '欢迎使用旅行者便签')
-        .fontSize(22)
-        .fontWeight(FontWeight.Bold)
-        .padding(12)
+      PageToolbar({
+        title: this.review ? '免责声明' : '欢迎使用旅行者便签',
+        showBack: this.review,
+        onBack: (): void => router.back()
+      })
       Scroll() {
         Text(DISCLAIMER)
           .fontSize(14)
@@ -64,29 +69,32 @@ struct OnboardingPage {
       .layoutWeight(1)
       if (!this.review) {
         Column({ space: 10 }) {
-          Text('请手动输入以下文字以继续：').fontSize(14)
+          Text('请手动输入以下文字以继续（无标点）：').fontSize(14)
           Text(AGREE_PHRASE).fontSize(14).fontWeight(FontWeight.Medium)
+          // $$ 双向绑定：输入内容始终与 this.input 同步，避免输入法提交事件丢失
           TextInput({ placeholder: '在此输入同意语', text: this.input })
             .width('94%')
             .onChange((v: string) => {
               this.input = v;
+              this.ok = this.isMatched(v);
             })
-          if (this.input.length > 0 && !this.matched) {
+          if (this.input.length > 0 && !this.ok) {
             Text('输入不一致，请逐字核对后重新输入').fontSize(13).fontColor(Color.Red)
           }
           Row({ space: 12 }) {
             Button('不同意并退出')
-              .backgroundColor('#888888')
+              .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+              .fontColor(Color.Gray)
               .onClick(() => this.disagree())
             Button('同意并继续')
-              .enabled(this.matched)
+              .enabled(this.ok)
               .onClick(() => this.agree())
           }
         }
         .padding({ bottom: 20 })
         .width('100%')
       } else {
-        Button('返回').margin({ bottom: 16 }).onClick(() => router.back())
+        // 只读查看模式：顶部工具栏已带返回箭头
       }
     }
     .width('100%')

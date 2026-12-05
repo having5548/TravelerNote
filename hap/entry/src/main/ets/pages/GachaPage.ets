@@ -4,6 +4,7 @@ import { GachaStore } from '../store/GachaStore';
 import { GachaPools } from '../store/GachaPools';
 import { GachaRecord } from '../core/Gacha';
 import { common } from '@kit.AbilityKit';
+import { CARD_PADDING, CARD_RADIUS, CARD_TITLE_SIZE, PageToolbar, avoidBottom } from './Ui';
 
 interface PoolStat {
   label: string;
@@ -70,7 +71,7 @@ struct GachaPage {
   poolCard(p: PoolStat) {
     Column({ space: 6 }) {
       Row() {
-        Text(p.label).fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+        Text(p.label).fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
         Text(p.total + ' 抽').fontSize(14).opacity(0.8)
       }
       .width('100%')
@@ -83,24 +84,21 @@ struct GachaPage {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .padding(14)
-    .borderRadius(12)
+    .padding(CARD_PADDING)
+    .borderRadius(CARD_RADIUS)
     .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
   }
 
   build() {
     Column() {
-      Row({ space: 12 }) {
-        Text('祈愿分析').fontSize(22).fontWeight(FontWeight.Bold).layoutWeight(1)
-        Button('返回').onClick(() => router.back())
-      }
-      .width('94%')
-      .padding({ top: 12, bottom: 8 })
+      PageToolbar({ title: '祈愿分析', onBack: (): void => router.back() })
       if (this.totalPulls > 0) {
-        Text('总抽数：' + this.totalPulls).fontSize(16).fontWeight(FontWeight.Medium)
+        Text('总抽数：' + this.totalPulls).fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Medium)
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 4, bottom: 4 })
       }
       Scroll() {
-        Column({ space: 12 }) {
+        Column({ space: 16 }) {
           if (this.statusText.length > 0) {
             Text(this.statusText).fontSize(14).opacity(0.7)
           }
@@ -108,7 +106,8 @@ struct GachaPage {
             this.poolCard(p)
           })
         }
-        .width('94%')
+        .width('100%')
+        .padding({ left: 16, right: 16, bottom: 24 + avoidBottom() })
         .constraintSize({ minHeight: '100%' })
       }
       .scrollBar(BarState.Auto)

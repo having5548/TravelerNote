@@ -3,6 +3,7 @@ import { router } from '@kit.ArkUI';
 import { promptAction } from '@kit.ArkUI';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { MiyouApi } from '../core/MiyouApi';
+import { PageToolbar, themeAccent } from './Ui';
 import { parseAigis, QrTicket } from '../core/Models';
 import { CookieStore } from '../store/CookieStore';
 import { AccountStore } from '../store/AccountStore';
@@ -229,22 +230,31 @@ struct LoginPage {
 
   build() {
     Column() {
-      Text('登录米游社账号').fontSize(22).fontWeight(FontWeight.Bold).padding(12)
-      Row({ space: 12 }) {
-        Button('扫码登录').backgroundColor(this.tab === 0 ? '#007DFF' : '#888888')
+      PageToolbar({ title: '登录米游社账号', onBack: (): void => router.back() })
+      // 分段式页签（等效 TabLayout：选中项用主题强调色胶囊）
+      Row({ space: 8 }) {
+        Button('扫码登录')
+          .layoutWeight(1)
+          .height(40)
+          .fontSize(14)
+          .backgroundColor(this.tab === 0 ? themeAccent() : $r('sys.color.ohos_id_color_card_bg'))
+          .fontColor(this.tab === 0 ? Color.White : undefined)
           .onClick(() => {
             this.tab = 0;
             this.startQrLogin();
           })
-        Button('短信登录').backgroundColor(this.tab === 1 ? '#007DFF' : '#888888')
+        Button('短信登录')
+          .layoutWeight(1)
+          .height(40)
+          .fontSize(14)
+          .backgroundColor(this.tab === 1 ? themeAccent() : $r('sys.color.ohos_id_color_card_bg'))
+          .fontColor(this.tab === 1 ? Color.White : undefined)
           .onClick(() => {
             this.tab = 1;
             this.stopPoll();
           })
-        Button('返回').onClick(() => router.back())
       }
-      .width('94%')
-      .padding({ bottom: 12 })
+      .padding({ left: 16, right: 16, bottom: 12 })
       if (this.tab === 0) {
         Column({ space: 12 }) {
           Text(this.qrStatus).fontSize(15)

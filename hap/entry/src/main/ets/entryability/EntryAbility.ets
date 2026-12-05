@@ -1,6 +1,6 @@
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { window } from '@kit.ArkUI';
+import { window, display } from '@kit.ArkUI';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { CookieStore } from '../store/CookieStore';
 import { AccountStore } from '../store/AccountStore';
@@ -23,23 +23,12 @@ export default class EntryAbility extends UIAbility {
     } catch (e) {
       hilog.error(0x0000, TAG, 'store init failed: ' + JSON.stringify(e));
     }
-    // 恢复外观设置：暗夜模式在启动时生效，主题色发布到 AppStorage 供各页面取用
     try {
       const s = SettingsStore.shared();
       if (s !== null) {
-        const night = s.getNightMode();
-        const ctx = this.context.getApplicationContext();
-        if (night === 1) {
-          ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT);
-        } else if (night === 2) {
-          ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
-        } else {
-          ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
-        }
         AppStorage.setOrCreate('theme_accent', s.getThemeAccent());
       }
     } catch (e) {
-      hilog.error(0x0000, TAG, 'restore appearance failed: ' + JSON.stringify(e));
     }
   }
 
@@ -47,10 +36,40 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    windowStage.loadContent('pages/Index', (err) => {
+    // 暗夜模式必须在窗口就绪后应用；onCreate 阶段调用会被忽略导致与设置页显示不一致
+    try {
+      const s = SettingsStore.shared();
+      const ctx = this.context.getApplicationContext();
+      const night = s === null ? 0 : s.getNightMode();
+      hilog.info(0x0000, TAG, 'restore night=%{public}d', night);
+      if (night === 1) {
+        ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT);
+      } else if (night === 2) {
+        ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
+      } else {
+        ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
+      }
+    } catch (e) {
+      hilog.error(0x0000, TAG, 'restore appearance failed: ' + JSON.stringify(e));
+    }
+    windowStage.loadContent('pages/Index', async (err) => {
       if (err.code) {
         hilog.error(0x0000, TAG, 'loadContent failed: ' + JSON.stringify(err));
         return;
+      }
+      // 沉浸式：内容延伸到状态栏与导航条，安全区尺寸交给页面自行避让
+      try {
+        const win = await windowStage.getMainWindow();
+        await win.setWindowLayoutFullScreen(true);
+        // getWindowAvoidArea 返回像素，padding 用 vp，必须除以屏幕密度换算
+        const density = display.getDefaultDisplaySync().densityPixels;
+        const top = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM).topRect.height / density;
+        const bottom = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR).bottomRect.height / density;
+        AppStorage.setOrCreate('avoid_top', top);
+        AppStorage.setOrCreate('avoid_bottom', bottom);
+        hilog.info(0x0000, TAG, 'avoid top=%{public}f bottom=%{public}f density=%{public}f', top, bottom, density);
+      } catch (e) {
+        hilog.error(0x0000, TAG, 'immersive failed: ' + JSON.stringify(e));
       }
     });
   }

@@ -88,7 +88,7 @@ export struct CharactersPage {
     }
     .width('100%')
     .padding(12)
-    .borderRadius(14)
+    .borderRadius(16)
     .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
     .alignItems(HorizontalAlign.Center)
   }
@@ -97,7 +97,7 @@ export struct CharactersPage {
     Stack() {
       Column() {
         Row() {
-          Text('我的角色').fontSize(20).fontWeight(FontWeight.Bold).layoutWeight(1)
+          Text('我的角色').fontSize(22).fontWeight(FontWeight.Bold).layoutWeight(1)
           if (this.chars.length > 0) {
             Text('共 ' + this.chars.length + ' 名角色').fontSize(13).opacity(0.6)
           }

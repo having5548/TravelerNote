@@ -8,6 +8,7 @@ import { CharactersPage } from './CharactersPage';
 import { NewsPage } from './NewsPage';
 import { AppBackgroundLayer } from './AppBackground';
 import { SettingsStore } from '../store/SettingsStore';
+import { CARD_PADDING, CARD_RADIUS, CARD_TITLE_SIZE, TITLE_SIZE, avoidBottom, avoidTop, themeAccent } from './Ui';
 
 @Entry
 @Component
@@ -27,6 +28,11 @@ struct Index {
   @State bgSource: number = 0;
 
   aboutToAppear(): void {
+    // 首启未同意免责声明时，强制先进入引导页（同意后写标记再回首页）
+    if (!SettingsStore.onboardingDone) {
+      router.replaceUrl({ url: 'pages/OnboardingPage' });
+      return;
+    }
     this.bgSource = SettingsStore.shared() === null ? 0 : (SettingsStore.shared() as SettingsStore).getBackgroundSource();
     this.refreshHome();
   }
@@ -139,23 +145,6 @@ struct Index {
     }
   }
 
-  async signGame(): Promise<void> {
-    try {
-      const uid: string = CookieStore.roleUid() ?? '';
-      const region: string = CookieStore.roleRegion() ?? '';
-      const r = await MiyouApi.signLuna(CookieStore.lunaCookieFor(uid, region), CookieStore.deviceId(), uid, region);
-      if (r.ok && !r.already) {
-        this.signText = '签到成功，奖励将通过游戏内邮件发放';
-      } else if (r.already) {
-        this.signText = '今日已签到';
-      } else {
-        this.signText = '签到失败：' + r.message;
-      }
-    } catch (e) {
-      this.signText = '签到失败：网络错误';
-    }
-  }
-
   /** 社区签到：仅由用户在首页手动点击触发，绝不自动调用。 */
   async signCommunity(): Promise<void> {
     try {
@@ -202,14 +191,14 @@ struct Index {
   card(title: string, body: string, badge: string) {
     Column({ space: 6 }) {
       Row({ space: 8 }) {
-        Text(title).fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+        Text(title).fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
         if (badge.length > 0) {
           Text(badge)
             .fontSize(11)
-            .fontColor('#3D5AF1')
+            .fontColor(themeAccent())
             .padding({ left: 8, right: 8, top: 2, bottom: 2 })
             .borderRadius(10)
-            .border({ width: 1, color: '#3D5AF1' })
+            .border({ width: 1, color: themeAccent() })
         }
       }
       .width('100%')
@@ -217,8 +206,8 @@ struct Index {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .padding(14)
-    .borderRadius(12)
+    .padding(CARD_PADDING)
+    .borderRadius(CARD_RADIUS)
     .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
   }
 
@@ -229,32 +218,40 @@ struct Index {
         // 游戏签到卡（含「自动」徽章：定时签到由后台调度承担；顶栏已有刷新/签到按钮）
         Column({ space: 6 }) {
           Row({ space: 8 }) {
-            Text('游戏签到').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+            Text('游戏签到').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
             Text('自动')
               .fontSize(11)
-              .fontColor('#3D5AF1')
+              .fontColor(themeAccent())
               .padding({ left: 8, right: 8, top: 2, bottom: 2 })
               .borderRadius(10)
-              .border({ width: 1, color: '#3D5AF1' })
+              .border({ width: 1, color: themeAccent() })
+            // 刷新小图标按钮（原顶栏「刷新」移入卡片标题行）
+            Text(this.refreshText === '刷新' ? '↻' : '…')
+              .fontSize(18)
+              .width(32)
+              .height(32)
+              .textAlign(TextAlign.Center)
+              .opacity(0.8)
+              .onClick(() => this.refreshHome())
           }
           .width('100%')
           Text(this.signText).fontSize(14).opacity(0.85)
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
-        .padding(14)
-        .borderRadius(12)
+        .padding(CARD_PADDING)
+        .borderRadius(CARD_RADIUS)
         .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
 
         // 社区签到行：只展示状态 + 手动签到按钮（绝不自动调用）
         Row({ space: 8 }) {
-          Text('社区签到').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+          Text('社区签到').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
           Text(this.communityText).fontSize(13).opacity(0.7)
-          Button('手动签到').fontSize(12).height(30).onClick(() => this.signCommunity())
+          Button('手动签到').fontSize(12).height(32).onClick(() => this.signCommunity())
         }
         .width('100%')
-        .padding(14)
-        .borderRadius(12)
+        .padding(CARD_PADDING)
+        .borderRadius(CARD_RADIUS)
         .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
 
         // 米游币行
@@ -275,23 +272,43 @@ struct Index {
   }
 
   @Builder
+  menuRow(label: string, onTap: () => void) {
+    Row() {
+      Text(label).fontSize(CARD_TITLE_SIZE).layoutWeight(1)
+      Text('›').fontSize(18).opacity(0.5)
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12, top: 14, bottom: 14 })
+    .onClick(() => onTap())
+  }
+
+  @Builder
   moreTab() {
     if (this.showTools) {
       ToolsPage()
     } else {
       Scroll() {
-        Column({ space: 10 }) {
-          Text('更多').fontSize(18).fontWeight(FontWeight.Bold).margin({ top: 12 })
-          Button('旅行工具（官方 toolbox）').width('90%').onClick(() => {
-            this.showTools = true;
-            ToolsBridge.reload();
-          })
-          Button('祈愿分析').width('90%').onClick(() => this.openPage('gacha'))
-          Button('登录 / 添加账号').width('90%').onClick(() => this.openPage('login'))
-          Button('设置').width('90%').onClick(() => this.openPage('settings'))
-          Button('免责声明（查看）').width('90%').onClick(() => this.openPage('review'))
+        Column({ space: 12 }) {
+          Text('更多').fontSize(TITLE_SIZE).fontWeight(FontWeight.Bold)
+            .width('100%')
+            .padding({ top: 12, bottom: 4 })
+          // 菜单卡（等效 Android「更多」卡片列表）
+          Column() {
+            this.menuRow('旅行工具（官方 toolbox）', (): void => {
+              this.showTools = true;
+              ToolsBridge.reload();
+            })
+            this.menuRow('祈愿分析', (): void => this.openPage('gacha'))
+            this.menuRow('登录 / 添加账号', (): void => this.openPage('login'))
+            this.menuRow('设置', (): void => this.openPage('settings'))
+            this.menuRow('免责声明（查看）', (): void => this.openPage('review'))
+          }
+          .width('100%')
+          .padding(8)
+          .borderRadius(CARD_RADIUS)
+          .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
         }
-        .width('100%')
+        .padding({ left: 16, right: 16 })
         .constraintSize({ minHeight: '100%' })
       }
       .scrollBar(BarState.Auto)
@@ -308,16 +325,12 @@ struct Index {
       Column() {
         Row({ space: 12 }) {
           Text('旅行者便签')
-            .fontSize(22)
+            .fontSize(TITLE_SIZE)
             .fontWeight(FontWeight.Bold)
             .layoutWeight(1)
-          if (this.currentIndex === 0) {
-            Button(this.refreshText).fontSize(13).height(32).onClick(() => this.refreshHome())
-            Button('游戏签到').fontSize(13).height(32).onClick(() => this.signGame())
-          }
         }
-        .width('94%')
-        .padding({ top: 12, bottom: 4 })
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 12 + avoidTop(), bottom: 4 })
         .backgroundColor(this.bgSource === 0 ? $r('sys.color.ohos_id_color_sub_background') : Color.Transparent)
 
         Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
@@ -342,6 +355,8 @@ struct Index {
           this.currentIndex = index;
         })
         .layoutWeight(1)
+        // 沉浸式：底部导航条区域避让
+        .padding({ bottom: avoidBottom() })
       }
       .width('100%')
       .height('100%')
