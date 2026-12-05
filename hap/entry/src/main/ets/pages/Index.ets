@@ -188,6 +188,21 @@ struct Index {
   }
 
   @Builder
+  card2(title: string, body1: string, body2: string) {
+    Column({ space: 6 }) {
+      Text(title).fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
+        .width('100%')
+      Text(body1).fontSize(14).opacity(0.85)
+      Text(body2).fontSize(14).opacity(0.85)
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+    .padding(CARD_PADDING)
+    .borderRadius(CARD_RADIUS)
+    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+  }
+
+  @Builder
   card(title: string, body: string, badge: string) {
     Column({ space: 6 }) {
       Row({ space: 8 }) {
@@ -257,13 +272,7 @@ struct Index {
         // 米游币行
         this.card('米游币', this.coinText, '')
         // 实时便签（树脂 / 洞天宝钱 / 派遣 / 委托 同卡）
-        this.card('实时便签', this.resinText + '　' + this.resinCoinText, '')
-        Row({ space: 12 }) {
-          Text(this.expedText).fontSize(14)
-          Text(this.dailyText).fontSize(14)
-        }
-        .width('100%')
-        .margin({ top: 4 })
+        this.card2('实时便签', this.resinText + '　' + this.resinCoinText, this.expedText + '　' + this.dailyText)
         // 旅行日历摘要
         this.card('旅行日历', this.calendarText, '')
       }
