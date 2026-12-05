@@ -1,3 +1,4 @@
+import { hilog } from '@kit.PerformanceAnalysisKit';
 // SPDX-FileCopyrightText: 2026 having5548
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -343,6 +344,7 @@ export class MiyouApi {
       headers.set('x-rpc-device_fp', encodeURIComponent(deviceFp));
     }
     let resp = await Http.post(ApiConst.EXCHANGE_TOKEN_URL, body, headers);
+    hilog.error(0xC0DE, 'ExRaw', 'dst%{public}d %{public}s', dstTokenType, resp.body.slice(0, 260));
     return parseExchangeToken(resp.body);
   }
 

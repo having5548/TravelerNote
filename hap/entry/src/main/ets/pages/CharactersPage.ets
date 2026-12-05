@@ -1,3 +1,5 @@
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { DeviceFp } from '../core/DeviceFp.ets';
 // 我的角色（对应 Android「我的角色」页）：官方 character/list 卡片网格（头像/等级/元素/命座）
 import { CharacterListResult, OfficialCharacter, elementName, fetchCharacterList } from '../core/Characters';
 import { CookieStore } from '../store/CookieStore';
@@ -30,8 +32,10 @@ export struct CharactersPage {
     try {
       // cookie_token 短效，先静默续期再查（-100 的主要根因）
       try {
-        await CookieStore.shared().ensureFreshTokens();
+        await DeviceFp.ensure(CookieStore.shared());
+        await CookieStore.shared().ensureFreshTokens(true);
       } catch (e) {
+        hilog.error(0xC0DE, 'CharPage', 'refresh threw');
       }
       const deviceId: string = CookieStore.deviceId();
       const deviceFp: string = CookieStore.deviceFp();
@@ -60,7 +64,7 @@ export struct CharactersPage {
         this.chars = [];
         return;
       }
-      const cookie: string = CookieStore.fullCookie();
+      const cookie: string = CookieStore.recordCookieStr();
       const r: CharacterListResult = await fetchCharacterList(cookie, deviceId, deviceFp, uid, region, '');
       if (!r.ok) {
         this.errorText = r.message.length > 0 ? ('查询失败：' + r.message) : '查询失败';

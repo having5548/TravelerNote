@@ -1,3 +1,4 @@
+import { hilog } from '@kit.PerformanceAnalysisKit';
 // SPDX-FileCopyrightText: 2026 having5548
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -491,7 +492,10 @@ export async function fetchCharacterList(cookie: string, deviceId: string, devic
   if (challenge.trim().length > 0) {
     headers.set('x-rpc-challenge', challenge);
   }
+  hilog.error(0xC0DE, 'CharReq', 'ck=%{public}s fp=%{public}s dev=%{public}s ds=%{public}s ua=%{public}s',
+    cookie.slice(0, 120), deviceFp, deviceId, headers.get('DS') || '', (headers.get('User-Agent') || ''));
   let resp = await Http.post(ApiConst.CHARACTER_LIST_URL, body, headers);
+  hilog.error(0xC0DE, 'CharApi', 'ret %{public}s', resp.body.slice(0, 200));
   return parseCharacterList(resp.body);
 }
 

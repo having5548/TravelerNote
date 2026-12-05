@@ -1,6 +1,8 @@
 // 首页（对应 Android MainActivity + activity_main.xml）：
 // 底部四页签：首页 / 我的角色 / 游戏资讯 / 更多；旅行工具作为「更多」里的二级入口内嵌官方 toolbox。
+import * as ActCalendarFetcher from '../core/ActCalendar';
 import { router } from '@kit.ArkUI';
+import { DeviceFp } from '../core/DeviceFp.ets';
 import { MiyouApi } from '../core/MiyouApi';
 import { CookieStore } from '../store/CookieStore';
 import { ToolsPage, ToolsBridge } from './ToolsPage';
@@ -48,6 +50,7 @@ struct Index {
     try {
       // cookie_token 有效期短，先静默续期（2 小时节流），再查数据
       try {
+        await DeviceFp.ensure(CookieStore.shared());
         await CookieStore.shared().ensureFreshTokens();
       } catch (e) {
       }
@@ -118,7 +121,7 @@ struct Index {
       // 实时便签：树脂 / 洞天宝钱 / 派遣 / 委托
       try {
         const stokenCookie: string = CookieStore.stokenCookieStr();
-        const resp = await MiyouApi.fetchWidgetResin(stokenCookie, deviceId, deviceFp);
+        const resp = await MiyouApi.fetchWidgetResin(CookieStore.stokenCookieStr(), deviceId, deviceFp);
         if (resp.note !== null) {
           this.resinText = '原粹树脂 ' + resp.note.currentResin + ' / ' + resp.note.maxResin;
           this.resinCoinText = '洞天宝钱 ' + resp.note.currentHomeCoin + ' / ' + resp.note.maxHomeCoin;
@@ -143,6 +146,29 @@ struct Index {
         const signedDays: number = home.awards.length;
         const todayAward: string = signedDays > 0 ? home.awards[signedDays - 1].name : '无';
         this.calendarText = '旅行日历：本月已签 ' + signedDays + ' 天，今日奖励：' + todayAward;
+      try {
+        const acts = await ActCalendarFetcher.fetchActCalendar(CookieStore.recordCookieStr(), CookieStore.deviceId(), CookieStore.deviceFp(), uid, region);
+        const now: number = Date.now();
+        const live: ActCalendarFetcher.NewsAct[] = acts.acts.filter((a: ActCalendarFetcher.NewsAct): boolean =>
+          (a.endMs === 0 || a.endMs > now) && (a.startMs === 0 || a.startMs <= now));
+        live.sort((x: ActCalendarFetcher.NewsAct, y: ActCalendarFetcher.NewsAct): number => x.endMs - y.endMs);
+        if (live.length > 0) {
+          const lines: string[] = [];
+          for (let i = 0; i < Math.min(3, live.length); i++) {
+            const a = live[i];
+            if (a.endMs === 0) {
+              lines.push(a.name);
+              continue;
+            }
+            const left: number = a.endMs - now;
+            const days: number = Math.floor(left / 86400000);
+            const hours: number = Math.floor((left % 86400000) / 3600000);
+            lines.push(a.name + (days > 0 ? ' 剩' + days + '天' + hours + '时' : ' 剩' + hours + '时'));
+          }
+          this.calendarText = '旅行日历：' + lines.join('；');
+        }
+      } catch (e) {
+      }
       } catch (e) {
         this.calendarText = '旅行日历：获取失败';
       }
@@ -348,11 +374,36 @@ struct Index {
         .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
 
         // 米游币行
-        this.card('米游币', this.coinText, '')
+        Column({ space: 6 }) {
+          Text('米游币').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
+          Text(this.coinText).fontSize(14).opacity(0.85)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(CARD_PADDING)
+        .borderRadius(CARD_RADIUS)
+        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
         // 实时便签（树脂 / 洞天宝钱 / 派遣 / 委托 同卡）
-        this.card2('实时便签', this.resinText + '　' + this.resinCoinText, this.expedText + '　' + this.dailyText)
+        Column({ space: 6 }) {
+          Text('实时便签').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
+          Text(this.resinText + '　' + this.resinCoinText).fontSize(14).opacity(0.85)
+          Text(this.expedText + '　' + this.dailyText).fontSize(14).opacity(0.85)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(CARD_PADDING)
+        .borderRadius(CARD_RADIUS)
+        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
         // 旅行日历摘要
-        this.card('旅行日历', this.calendarText, '')
+        Column({ space: 6 }) {
+          Text('旅行日历').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
+          Text(this.calendarText).fontSize(14).opacity(0.85)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(CARD_PADDING)
+        .borderRadius(CARD_RADIUS)
+        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
       }
       .width('92%')
       .constraintSize({ minHeight: '100%' })

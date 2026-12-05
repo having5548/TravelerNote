@@ -1,3 +1,4 @@
+import { hilog } from '@kit.PerformanceAnalysisKit';
 // SPDX-FileCopyrightText: 2026 having5548
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -104,6 +105,9 @@ export class DeviceFp {
       }
     });
     let extJson = '{' + extParts.join(',') + '}';
+    // 服务端要求 ext_fields 是「JSON 字符串」（转义后的），不是嵌套对象；Android 端
+    // JSONObject.put 会自动转义，这里要手工转义，否则 getFp 一律 -502。
+    let escaped = extJson.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
     let body = '{"device_id":"' + DeviceFp.randomLowerHex(16) +
       '","bbs_device_id":"' + deviceId +
@@ -112,7 +116,7 @@ export class DeviceFp {
       '","platform":"2"' +
       ',"device_fp":"' + localFp +
       '","app_name":"bbs_cn"' +
-      ',"ext_fields":' + extJson + '}';
+      ',"ext_fields":"' + escaped + '"}';
 
     let headers = new Map<string, string>();
     headers.set('User-Agent', ApiConst.UA_DESKTOP);
@@ -120,7 +124,10 @@ export class DeviceFp {
     headers.set('Content-Type', 'application/json');
     try {
       let resp = await Http.post(ApiConst.DEVICE_FP_URL, body, headers);
-      return parseDeviceFp(resp.body);
+      hilog.error(0xC0DE, 'FpReg', '%{public}s', resp.body.slice(0, 200));
+      let fp = parseDeviceFp(resp.body);
+      hilog.error(0xC0DE, 'FpReg', 'parsed=%{public}s', fp === null ? 'null' : fp);
+      return fp;
     } catch (e) {
       return null;
     }

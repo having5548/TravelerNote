@@ -1,3 +1,4 @@
+import { hilog } from '@kit.PerformanceAnalysisKit';
 // SPDX-FileCopyrightText: 2026 having5548
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -44,6 +45,7 @@ export class CookieStore {
   static roleUid(): string | null { return CookieStore.shared().roleUid(); }
   static roleRegion(): string | null { return CookieStore.shared().roleRegion(); }
   static stokenCookieStr(): string { return CookieStore.shared().stokenCookieStr(); }
+  static recordCookieStr(): string { return CookieStore.shared().recordCookieStr(); }
   static fullCookie(): string { return CookieStore.shared().fullCookie(); }
   static saveRole(uid: string, region: string, nickname: string): void { CookieStore.shared().saveRole(uid, region, nickname); }
   static saveLoginTokens(stoken: string, mid: string, stuid: string): void { CookieStore.shared().saveLoginTokens(stoken, mid, stuid); }
@@ -84,6 +86,12 @@ export class CookieStore {
   }
 
   deviceFp(): string {
+    // 优先返回官方注册过的指纹（7 天内），未注册的随机指纹会被战绩接口风控（5003）
+    let reg = Prefs.getString(this.device, 'device_fp_registered');
+    let regAt = Prefs.getLong(this.device, 'device_fp_registered_at');
+    if (reg !== null && reg.trim().length > 0 && Date.now() - regAt < 7 * 24 * 60 * 60 * 1000) {
+      return reg;
+    }
     let fp = Prefs.getString(this.device, 'device_fp');
     if (fp === null) {
       let hex = '0123456789abcdef';
@@ -503,6 +511,7 @@ export class CookieStore {
     let got = false;
     let nowCookie = await MiyouApi.exchangeTokenByStoken(stk, curMidStr, suid,
       this.deviceId(), this.deviceFp(), 4);
+    hilog.error(0xC0DE, 'TokenRefresh', 'ex4 null=%{public}s toklen=%{public}d tok=%{public}s stored=%{public}s', nowCookie === null ? '1' : '0', nowCookie === null ? -1 : nowCookie.token.length, nowCookie === null ? '' : nowCookie.token.slice(0, 24), (this.get('cookie_token') || '').slice(0, 24));
     if (nowCookie !== null && nowCookie.token.length > 0) {
       this.put('cookie_token', nowCookie.token);
       let aid = nowCookie.aid.length > 0 ? nowCookie.aid : (nowCookie.uid.length > 0 ? nowCookie.uid : suid);
@@ -511,6 +520,7 @@ export class CookieStore {
     }
     let nowLtoken = await MiyouApi.exchangeTokenByStoken(stk, curMidStr, suid,
       this.deviceId(), this.deviceFp(), 2);
+    hilog.error(0xC0DE, 'TokenRefresh', 'ex2 null=%{public}s toklen=%{public}d', nowLtoken === null ? '1' : '0', nowLtoken === null ? -1 : nowLtoken.token.length);
     if (nowLtoken !== null && nowLtoken.token.length > 0) {
       this.put('ltoken', nowLtoken.token);
       if (this.ltuid() === null) {

@@ -92,7 +92,7 @@ struct CaptchaPage {
       }
       .width('100%')
       .padding({ left: 4, right: PAGE_PADDING, top: 8 + avoidTop(), bottom: 8 })
-      Web({ src: 'https://www.miyoushe.com/', controller: this.controller })
+      Web({ src: 'about:blank', controller: this.controller })
         .javaScriptAccess(true)
         .domStorageAccess(true)
         .mixedMode(MixedMode.All)
