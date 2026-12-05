@@ -11,13 +11,27 @@ import { NewsPage } from './NewsPage';
 import { AppBackgroundLayer } from './AppBackground';
 import { SettingsStore } from '../store/SettingsStore';
 import { CaptchaSolver } from '../core/CaptchaSolver';
-import { CARD_PADDING, CARD_RADIUS, CARD_TITLE_SIZE, TITLE_SIZE, avoidBottom, avoidTop, themeAccent } from './Ui';
-import { LunaAward, LunaResignInfo, LunaSignResult } from '../core/Models';
+import {
+  CARD_PADDING,
+  CARD_RADIUS,
+  CARD_TITLE_SIZE,
+  ON_IMAGE_BAR,
+  PageHeading,
+  TITLE_SIZE,
+  avoidBottom,
+  avoidTop,
+  themeAccent,
+  withAlpha
+} from './Ui';
+import { DailyNote, LunaAward, LunaResignInfo, LunaSignResult } from '../core/Models';
+
+/** 洞天宝钱接口只给初始上限 300，升级洞天仙力后真实上限更高（对齐 Android HOME_COIN_BASE_CAP）。 */
+const HOME_COIN_BASE_CAP: number = 300;
 
 /** 树脂/宝钱回满时间：与 Android resinFullText 同口径（绝对时刻 + 相对剩余）。 */
 function resinFullText(seconds: number): string {
   if (seconds <= 0) {
-    return '　已回满';
+    return '已回满';
   }
   const full: Date = new Date(Date.now() + seconds * 1000);
   const hh: string = full.getHours() < 10 ? '0' + full.getHours() : '' + full.getHours();
@@ -25,7 +39,7 @@ function resinFullText(seconds: number): string {
   const h: number = Math.floor(seconds / 3600);
   const m: number = Math.floor((seconds % 3600) / 60);
   const human: string = h > 0 ? h + '小时' + m + '分' : m + '分钟';
-  return '　回满于 ' + hh + ':' + mm + '（约' + human + '后）';
+  return '回满于 ' + hh + ':' + mm + '（约' + human + '后）';
 }
 
 /** 网页手验回传的极验三件套（补签重试用）。 */
@@ -49,10 +63,13 @@ struct Index {
   @State communityText: string = '社区签到状态：加载中…';
   @State communitySigned: boolean | null = null;
   @State coinText: string = '米游币：--';
-  @State resinText: string = '树脂：--';
-  @State resinCoinText: string = '洞天宝钱：--';
-  @State expedText: string = '派遣：--';
-  @State dailyText: string = '委托：--';
+  @State resinValue: string = '--';
+  @State resinExtra: string = '';
+  @State coinValue: string = '--';
+  @State coinExtra: string = '';
+  @State expedValue: string = '--';
+  @State expedExtra: string = '';
+  @State taskValue: string = '--';
   @State calendarSummary: string = '旅行日历：--';
   @State calendarAwards: Array<LunaAward> = [];
   @State resignHint: string = '';
@@ -72,15 +89,21 @@ struct Index {
       router.replaceUrl({ url: 'pages/OnboardingPage' });
       return;
     }
-    this.bgSource = SettingsStore.shared() === null ? 0 : (SettingsStore.shared() as SettingsStore).getBackgroundSource();
+    this.syncBgSource();
     this.renderAccounts();
     this.refreshHome();
   }
 
   onPageShow(): void {
     // 从设置页返回时让背景来源实时生效
-    this.bgSource = SettingsStore.shared() === null ? 0 : (SettingsStore.shared() as SettingsStore).getBackgroundSource();
+    this.syncBgSource();
     this.renderAccounts();
+  }
+
+  /** 背景来源既供本页渲染，也发布给子页（我的角色/游戏资讯）决定标题是否加深色底衬。 */
+  syncBgSource(): void {
+    this.bgSource = SettingsStore.shared() === null ? 0 : (SettingsStore.shared() as SettingsStore).getBackgroundSource();
+    AppStorage.setOrCreate('bg_source', this.bgSource);
   }
 
   async refreshHome(): Promise<void> {
@@ -165,22 +188,30 @@ struct Index {
         const stokenCookie: string = CookieStore.stokenCookieStr();
         const resp = await MiyouApi.fetchWidgetResin(CookieStore.stokenCookieStr(), deviceId, deviceFp);
         if (resp.note !== null) {
-          this.resinText = '原粹树脂 ' + resp.note.currentResin + ' / ' + resp.note.maxResin +
-            resinFullText(resp.note.resinRecoveryTime);
-          this.resinCoinText = '洞天宝钱 ' + resp.note.currentHomeCoin + ' / ' + resp.note.maxHomeCoin;
-          const exps = resp.note.expeditions;
-          if (exps.length > 0) {
-            const done = exps.filter((e) => e.status === 'Ongoing' ? false : true).length;
-            this.expedText = '派遣：' + done + ' / ' + exps.length + ' 已完成';
+          const n: DailyNote = resp.note;
+          this.resinValue = n.currentResin + ' / ' + n.maxResin;
+          this.resinExtra = resinFullText(n.resinRecoveryTime);
+          // 洞天宝钱的 max_home_coin 只给初始上限 300，升级洞天后真实上限更高；
+          // 未满时接口还可能回 0 秒恢复时间，所以只认算术，不拿 0 当「已回满」。
+          const coinCapKnown: boolean = n.maxHomeCoin > HOME_COIN_BASE_CAP;
+          this.coinValue = coinCapKnown ? (n.currentHomeCoin + ' / ' + n.maxHomeCoin) : ('' + n.currentHomeCoin);
+          if (!coinCapKnown) {
+            this.coinExtra = '';
+          } else if (n.currentHomeCoin >= n.maxHomeCoin) {
+            this.coinExtra = '已回满';
           } else {
-            this.expedText = '派遣：暂无数据';
+            this.coinExtra = n.homeCoinRecoveryTime > 0 ? resinFullText(n.homeCoinRecoveryTime) : '';
           }
-          this.dailyText = '委托：' + resp.note.finishedTaskNum + ' / ' + resp.note.totalTaskNum;
+          this.expedValue = n.currentExpeditionNum + ' / ' + n.maxExpeditionNum;
+          this.expedExtra = n.currentExpeditionNum <= 0 ? '已完成' : '进行中';
+          this.taskValue = n.finishedTaskNum + ' / ' + n.totalTaskNum;
         } else {
-          this.resinText = '树脂：未获取（需 stoken 登录）';
+          this.resinValue = '--';
+          this.resinExtra = resp.message.length > 0 ? resp.message : '实时便签获取失败';
         }
       } catch (e) {
-        this.resinText = '树脂：获取失败';
+        this.resinValue = '--';
+        this.resinExtra = '实时便签获取失败';
       }
 
       // 旅行日历（与 Android MainActivity.kt:922-957 同口径：本月签到进度 + 逐日奖励格子 + 补签）
@@ -369,9 +400,9 @@ struct Index {
           .width(24)
           .height(24)
           .objectFit(ImageFit.Contain)
-          .opacity(done || isToday ? 1 : 0.55)
+          .opacity(done || isToday ? 1 : 0.7)
       } else {
-        Text('·').fontSize(16).opacity(0.35)
+        Text('·').fontSize(16).opacity(0.5)
       }
       Text(award !== null && award.cnt > 0 ? ('×' + award.cnt) : ' ')
         .fontSize(10)
@@ -637,6 +668,31 @@ struct Index {
     .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
   }
 
+  /** 实时便签的一条：圆形色底图标 + 名称 / 数值 / 补充说明（对齐 Android item_note.xml）。 */
+  @Builder
+  noteCard(icon: Resource, title: string, value: string, extra: string, tint: string) {
+    Row({ space: 16 }) {
+      Stack() {
+        Circle().width(44).height(44).fill(withAlpha(tint, '26'))
+        Image(icon).width(24).height(24).fillColor(tint)
+      }
+      Column({ space: 2 }) {
+        Text(title).fontSize(13).opacity(0.8)
+        Text(value).fontSize(20).fontWeight(FontWeight.Bold)
+        if (extra.length > 0) {
+          Text(extra).fontSize(12).opacity(0.8).maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .padding(CARD_PADDING)
+    .borderRadius(CARD_RADIUS)
+    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+  }
+
   @Builder
   homeTab() {
     Scroll() {
@@ -698,17 +754,12 @@ struct Index {
         .padding(CARD_PADDING)
         .borderRadius(CARD_RADIUS)
         .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-        // 实时便签（树脂 / 洞天宝钱 / 派遣 / 委托 同卡）
-        Column({ space: 6 }) {
-          Text('实时便签').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
-          Text(this.resinText + '　' + this.resinCoinText).fontSize(14).opacity(0.85)
-          Text(this.expedText + '　' + this.dailyText).fontSize(14).opacity(0.85)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .width('100%')
-        .padding(CARD_PADDING)
-        .borderRadius(CARD_RADIUS)
-        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+        // 实时便签：一行一个信息点（对齐 Android item_note.xml 的一卡一条排版）
+        Text('实时便签').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
+        this.noteCard($r('app.media.ic_resin'), '原粹树脂', this.resinValue, this.resinExtra, '#3D7BFF')
+        this.noteCard($r('app.media.ic_coin'), '洞天宝钱', this.coinValue, this.coinExtra, '#E8A23A')
+        this.noteCard($r('app.media.ic_expedition'), '探索派遣', this.expedValue, this.expedExtra, '#8B5CF6')
+        this.noteCard($r('app.media.ic_task'), '每日委托', this.taskValue, '', '#22A06B')
         // 旅行日历（对齐 Android item_calendar.xml：标题 + 摘要 + 7 列格子 + 说明 + 补签行）
         Column({ space: 6 }) {
           Row({ space: 8 }) {
@@ -727,7 +778,7 @@ struct Index {
             this.calendarGrid()
             Text('按本月签到次数依次领取，格子里的图标就是当天奖励')
               .fontSize(10)
-              .opacity(0.55)
+              .opacity(0.75)
               .width('100%')
           }
 
@@ -765,7 +816,7 @@ struct Index {
   menuRow(label: string, onTap: () => void) {
     Row() {
       Text(label).fontSize(CARD_TITLE_SIZE).layoutWeight(1)
-      Text('›').fontSize(18).opacity(0.5)
+      Text('›').fontSize(18).opacity(0.7)
     }
     .width('100%')
     .padding({ left: 12, right: 12, top: 14, bottom: 14 })
@@ -776,9 +827,7 @@ struct Index {
   moreTab() {
     Scroll() {
       Column({ space: 12 }) {
-        Text('更多').fontSize(TITLE_SIZE).fontWeight(FontWeight.Bold)
-          .width('100%')
-          .padding({ top: 12, bottom: 4 })
+        PageHeading({ title: '更多', onImage: this.bgSource !== 0 })
         // 账号管理卡（原设置内的账户面板 + 登录/添加账号合并，双栏）
         Column({ space: 10 }) {
           Row() {
@@ -789,7 +838,7 @@ struct Index {
           }
           .width('100%')
           Text(this.activeSummary())
-            .fontSize(13).opacity(0.75).width('100%')
+            .fontSize(13).opacity(0.85).width('100%')
           // 双栏：左半已有账号，右半新增登录
           Row({ space: 10 }) {
             Column({ space: 8 }) {
@@ -801,8 +850,9 @@ struct Index {
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(id === this.activeId ? '当前' : '切换')
-                    .fontSize(11)
-                    .opacity(0.7)
+                    .fontSize(12)
+                    .opacity(0.85)
+                    .fontColor(id === this.activeId ? themeAccent() : undefined)
                     .flexShrink(0)
                     .onClick(() => {
                       if (id !== this.activeId) {
@@ -813,7 +863,7 @@ struct Index {
                 .width('100%')
                 .padding({ left: 10, right: 10, top: 9, bottom: 9 })
                 .borderRadius(10)
-                .backgroundColor(id === this.activeId ? '#1AFFFFFF' : '#0DFFFFFF')
+                .backgroundColor(id === this.activeId ? withAlpha(themeAccent(), '26') : '#0D888888')
               }, (id: string) => id + (id === this.activeId ? '_on' : '_off'))
             }
             .alignItems(HorizontalAlign.Start)
@@ -862,9 +912,9 @@ struct Index {
   tabItem(icon: Resource, label: string, idx: number) {
     Column({ space: 2 }) {
       Image(icon).width(24).height(24)
-        .fillColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : Color.White) : (this.currentIndex === idx ? themeAccent() : '#99000000'))
+        .fillColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : '#E6FFFFFF') : (this.currentIndex === idx ? themeAccent() : $r('sys.color.ohos_id_color_text_secondary')))
       Text(label).fontSize(11)
-        .fontColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : Color.White) : (this.currentIndex === idx ? themeAccent() : undefined))
+        .fontColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : '#E6FFFFFF') : (this.currentIndex === idx ? themeAccent() : $r('sys.color.ohos_id_color_text_secondary')))
     }
     .width('100%')
     .padding({ top: 6, bottom: 6 + avoidBottom() })
@@ -886,7 +936,7 @@ struct Index {
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 12 + avoidTop(), bottom: 4 })
-        .backgroundColor(this.bgSource === 0 ? $r('sys.color.ohos_id_color_sub_background') : Color.Transparent)
+        .backgroundColor(this.bgSource === 0 ? $r('sys.color.ohos_id_color_sub_background') : ON_IMAGE_BAR)
 
         Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
           TabContent() {
@@ -909,7 +959,7 @@ struct Index {
         .onChange((index: number) => {
           this.currentIndex = index;
         })
-        .barBackgroundColor(this.bgSource === 0 ? undefined : '#AA101014')
+        .barBackgroundColor(this.bgSource === 0 ? $r('sys.color.ohos_id_color_sub_background') : '#E6101014')
         .layoutWeight(1)
         // 底栏铺满到屏幕底，导航条避让放在 tabItem 内容里
       }
