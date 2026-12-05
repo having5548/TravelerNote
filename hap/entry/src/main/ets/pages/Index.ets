@@ -1,11 +1,12 @@
 // 首页（对应 Android MainActivity + activity_main.xml）：
-// 底部四页签：首页 / 我的角色 / 游戏资讯 / 更多；旅行工具作为「更多」里的二级入口内嵌官方 toolbox。
+// 底部四页签：首页 / 我的角色 / 游戏资讯 / 更多；账号管理卡在「更多」。
 import * as ActCalendarFetcher from '../core/ActCalendar';
-import { router } from '@kit.ArkUI';
+import { router, promptAction } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
+import { AccountStore, AccountRefresher } from '../store/AccountStore';
 import { DeviceFp } from '../core/DeviceFp.ets';
 import { MiyouApi } from '../core/MiyouApi';
 import { CookieStore } from '../store/CookieStore';
-import { ToolsPage, ToolsBridge } from './ToolsPage';
 import { CharactersPage } from './CharactersPage';
 import { NewsPage } from './NewsPage';
 import { AppBackgroundLayer } from './AppBackground';
@@ -17,7 +18,6 @@ import { CARD_PADDING, CARD_RADIUS, CARD_TITLE_SIZE, TITLE_SIZE, avoidBottom, av
 @Component
 struct Index {
   @State currentIndex: number = 0;
-  @State showTools: boolean = false;
   @State signText: string = '点击刷新查询今日签到状态';
   @State communityText: string = '社区签到状态：加载中…';
   @State communitySigned: boolean | null = null;
@@ -29,6 +29,9 @@ struct Index {
   @State calendarText: string = '旅行日历：--';
   @State refreshText: string = '刷新';
   @State bgSource: number = 0;
+  @State accountIds: string[] = [];
+  @State activeId: string = '';
+  @State refreshingText: string = '刷新凭证';
 
   aboutToAppear(): void {
     // 首启未同意免责声明时，强制先进入引导页（同意后写标记再回首页）
@@ -37,12 +40,14 @@ struct Index {
       return;
     }
     this.bgSource = SettingsStore.shared() === null ? 0 : (SettingsStore.shared() as SettingsStore).getBackgroundSource();
+    this.renderAccounts();
     this.refreshHome();
   }
 
   onPageShow(): void {
     // 从设置页返回时让背景来源实时生效
     this.bgSource = SettingsStore.shared() === null ? 0 : (SettingsStore.shared() as SettingsStore).getBackgroundSource();
+    this.renderAccounts();
   }
 
   async refreshHome(): Promise<void> {
@@ -195,7 +200,7 @@ struct Index {
         this.communitySigned = true;
         this.communityText = '今日已签';
       } else {
-        this.communityText = '手动签到失败：' + r.message;
+        this.communityText = r.message.startsWith('签到失败') ? r.message : '手动签到失败：' + r.message;
       }
     } catch (e) {
       this.communityText = '手动签到失败：网络错误';
@@ -267,6 +272,71 @@ struct Index {
     return pass !== null && pass.challenge.length > 0 ? pass.challenge : geetestChallenge;
   }
 
+  renderAccounts(): void {
+    try {
+      this.accountIds = AccountStore.ids();
+      this.activeId = AccountStore.activeId() ?? '';
+    } catch (e) {
+      this.accountIds = [];
+      this.activeId = '';
+    }
+  }
+
+  /** 账号摘要：标签已含 UID 时不重复追加。 */
+  activeSummary(): string {
+    if (this.activeId.length === 0) {
+      return '当前账号：未登录';
+    }
+    const label: string = this.accountLabel(this.activeId);
+    const uid = CookieStore.roleUid();
+    if (uid === null || label.indexOf(uid) >= 0) {
+      return '当前账号：' + label;
+    }
+    return '当前账号：' + label + '（UID ' + uid + '）';
+  }
+
+  accountLabel(id: string): string {
+    try {
+      const label: string = AccountStore.label(id);
+      return label.length > 0 ? label : id;
+    } catch (e) {
+      return id;
+    }
+  }
+
+  switchAccount(id: string): void {
+    try {
+      AccountStore.setActive(id);
+      this.renderAccounts();
+      promptAction.showToast({ message: '已切换到 ' + this.accountLabel(id) });
+      this.refreshHome();
+    } catch (e) {
+    }
+  }
+
+  async refreshCredentials(): Promise<void> {
+    this.refreshingText = '刷新中…';
+    try {
+      const ctx = getContext(this).getApplicationContext() as common.Context;
+      const count = await AccountRefresher.refreshAll(ctx);
+      promptAction.showToast({ message: '已刷新 ' + count + ' 个账号的凭证' });
+    } catch (e) {
+      promptAction.showToast({ message: '刷新失败' });
+    } finally {
+      this.refreshingText = '刷新凭证';
+    }
+    this.renderAccounts();
+  }
+
+  logout(): void {
+    try {
+      CookieStore.clear();
+      promptAction.showToast({ message: '当前账号凭证已清除' });
+      this.renderAccounts();
+    } catch (e) {
+    }
+  }
+
   openPage(name: string): void {
     if (name === 'gacha') {
       router.pushUrl({ url: 'pages/GachaPage' });
@@ -279,17 +349,7 @@ struct Index {
     }
   }
 
-  onBackPress(): boolean {
-    if (this.currentIndex === 3 && this.showTools) {
-      if (ToolsBridge.canBack()) {
-        ToolsBridge.back();
-        return true;
-      }
-      this.showTools = false;
-      return true;
-    }
-    return false;
-  }
+
 
   @Builder
   card2(title: string, body1: string, body2: string) {
@@ -348,6 +408,7 @@ struct Index {
             Text(this.refreshText === '刷新' ? '↻' : '…')
               .fontSize(18)
               .width(32)
+              .flexShrink(0)
               .height(32)
               .textAlign(TextAlign.Center)
               .opacity(0.8)
@@ -364,8 +425,15 @@ struct Index {
 
         // 社区签到行：只展示状态 + 手动签到按钮（绝不自动调用）
         Row({ space: 8 }) {
-          Text('社区签到').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
-          Text(this.communityText).fontSize(13).opacity(0.7)
+          Text('社区签到').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
+          Text(this.communityText)
+            .fontSize(13)
+            .opacity(0.7)
+            .layoutWeight(1)
+            .textAlign(TextAlign.End)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .margin({ left: 8, right: 8 })
           Button('手动签到').fontSize(12).height(32).onClick(() => this.signCommunity())
         }
         .width('100%')
@@ -426,37 +494,88 @@ struct Index {
 
   @Builder
   moreTab() {
-    if (this.showTools) {
-      ToolsPage()
-    } else {
-      Scroll() {
-        Column({ space: 12 }) {
-          Text('更多').fontSize(TITLE_SIZE).fontWeight(FontWeight.Bold)
-            .width('100%')
-            .padding({ top: 12, bottom: 4 })
-          // 菜单卡（等效 Android「更多」卡片列表）
-          Column() {
-            this.menuRow('旅行工具（官方 toolbox）', (): void => {
-              this.showTools = true;
-              ToolsBridge.reload();
-            })
-            this.menuRow('祈愿分析', (): void => this.openPage('gacha'))
-            this.menuRow('登录 / 添加账号', (): void => this.openPage('login'))
-            this.menuRow('设置', (): void => this.openPage('settings'))
-            this.menuRow('免责声明（查看）', (): void => this.openPage('review'))
+    Scroll() {
+      Column({ space: 12 }) {
+        Text('更多').fontSize(TITLE_SIZE).fontWeight(FontWeight.Bold)
+          .width('100%')
+          .padding({ top: 12, bottom: 4 })
+        // 账号管理卡（原设置内的账户面板 + 登录/添加账号合并，双栏）
+        Column({ space: 10 }) {
+          Row() {
+            Text('账号管理').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
+            Text(this.refreshingText).fontSize(13).fontColor(themeAccent())
+              .padding({ left: 8, right: 8 })
+              .onClick(() => this.refreshCredentials())
           }
           .width('100%')
-          .padding(8)
-          .borderRadius(CARD_RADIUS)
-          .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+          Text(this.activeSummary())
+            .fontSize(13).opacity(0.75).width('100%')
+          // 双栏：左半已有账号，右半新增登录
+          Row({ space: 10 }) {
+            Column({ space: 8 }) {
+              ForEach(this.accountIds, (id: string) => {
+                Row({ space: 6 }) {
+                  Text((id === this.activeId ? '✓ ' : '') + this.accountLabel(id))
+                    .fontSize(13)
+                    .layoutWeight(1)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(id === this.activeId ? '当前' : '切换')
+                    .fontSize(11)
+                    .opacity(0.7)
+                    .flexShrink(0)
+                    .onClick(() => {
+                      if (id !== this.activeId) {
+                        this.switchAccount(id);
+                      }
+                    })
+                }
+                .width('100%')
+                .padding({ left: 10, right: 10, top: 9, bottom: 9 })
+                .borderRadius(10)
+                .backgroundColor(id === this.activeId ? '#1AFFFFFF' : '#0DFFFFFF')
+              }, (id: string) => id + (id === this.activeId ? '_on' : '_off'))
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+
+            Column({ space: 8 }) {
+              Button('添加账号').fontSize(13).width('100%')
+                .onClick(() => this.openPage('login'))
+              Button('退出登录').fontSize(13).width('100%')
+                .backgroundColor(Color.Transparent)
+                .fontColor('#B3261E')
+                .border({ width: 1, color: '#40B3261E' })
+                .onClick(() => this.logout())
+            }
+            .width('38%')
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Top)
         }
-        .padding({ left: 16, right: 16 })
-        .constraintSize({ minHeight: '100%' })
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(CARD_PADDING)
+        .borderRadius(CARD_RADIUS)
+        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+
+        // 菜单卡
+        Column() {
+          this.menuRow('祈愿分析', (): void => this.openPage('gacha'))
+          this.menuRow('设置', (): void => this.openPage('settings'))
+          this.menuRow('免责声明（查看）', (): void => this.openPage('review'))
+        }
+        .width('100%')
+        .padding(8)
+        .borderRadius(CARD_RADIUS)
+        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
       }
-      .scrollBar(BarState.Auto)
-      .width('100%')
-      .layoutWeight(1)
+      .padding({ left: 16, right: 16 })
+      .constraintSize({ minHeight: '100%' })
     }
+    .scrollBar(BarState.Auto)
+    .width('100%')
+    .layoutWeight(1)
   }
 
   @Builder

@@ -128,8 +128,12 @@ export class MiyouApi {
     if (parsed.retcode === 1034) {
       return new SignResult(false, false, true, '需要人机验证', resp.body);
     }
-    if (parsed.retcode === -5003) {
+    if (parsed.retcode === -5003 || parsed.retcode === 1008) {
       return new SignResult(true, true, false, MiyouApi.blankTo(parsed.message, '社区今日已签到'), resp.body);
+    }
+    // 服务端在「今天已打过卡」时也可能回 0 以外的普通码 +「打卡失败或重复打卡」，按文案兜底
+    if (parsed.message.indexOf('重复打卡') >= 0 || parsed.message.indexOf('已签到') >= 0) {
+      return new SignResult(true, true, false, parsed.message, resp.body);
     }
     if (parsed.retcode === -100) {
       return new SignResult(false, false, false, '登录态已过期', resp.body);

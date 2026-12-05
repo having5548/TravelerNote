@@ -1,5 +1,5 @@
 // 设置页（对应 Android SettingsActivity + activity_settings.xml）：
-// 账户卡 / 主题颜色 / 暗夜模式 / 软件背景 / 验证 / 清除缓存 / 免责声明 / 版本号
+// 主题颜色 / 暗夜模式 / 软件背景 / 验证 / 清除缓存 / 免责声明 / 版本号（账户卡已移至「更多」页）
 import { router } from '@kit.ArkUI';
 import { promptAction } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
@@ -7,8 +7,6 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { bundleManager } from '@kit.AbilityKit';
 import fs from '@ohos.file.fs';
-import { AccountStore, AccountRefresher } from '../store/AccountStore';
-import { CookieStore } from '../store/CookieStore';
 import { SettingsStore } from '../store/SettingsStore';
 import { AppBackgroundLayer } from './AppBackground';
 import { PageToolbar, themeAccent, avoidBottom } from './Ui';
@@ -20,14 +18,11 @@ const ACCENT_COLORS: Array<string> = ['#5B6CF0', '#00897B', '#8E24AA', '#E91E63'
 @Component
 struct SettingsPage {
   @State version: string = '';
-  @State accountIds: string[] = [];
-  @State activeId: string = '';
   @State cacheSizeText: string = '';
   @State accent: number = SettingsStore.ACCENT_AUTO;
   @State nightMode: number = 0;
   @State bgSource: number = 0;
   @State seamlessCaptcha: boolean = false;
-  @State refreshingText: string = '刷新凭证';
 
   aboutToAppear(): void {
     try {
@@ -45,30 +40,11 @@ struct SettingsPage {
       this.bgSource = st.getBackgroundSource();
       this.seamlessCaptcha = st.getSeamlessCaptcha();
     }
-    this.renderAccounts();
     this.renderCacheSize();
   }
 
   settings(): SettingsStore | null {
     return SettingsStore.shared();
-  }
-
-  renderAccounts(): void {
-    try {
-      this.accountIds = AccountStore.ids();
-      this.activeId = AccountStore.activeId() ?? '';
-    } catch (e) {
-      this.accountIds = [];
-    }
-  }
-
-  accountLabel(id: string): string {
-    try {
-      const label: string = AccountStore.label(id);
-      return label.length > 0 ? label : id;
-    } catch (e) {
-      return id;
-    }
   }
 
   setAccent(v: number): void {
@@ -120,29 +96,6 @@ struct SettingsPage {
       s.setSeamlessCaptcha(v);
     }
     this.seamlessCaptcha = v;
-  }
-
-  async refreshCredentials(): Promise<void> {
-    this.refreshingText = '刷新中…';
-    try {
-      const ctx = getContext(this).getApplicationContext() as common.Context;
-      const count = await AccountRefresher.refreshAll(ctx);
-      promptAction.showToast({ message: '已刷新 ' + count + ' 个账号的凭证' });
-    } catch (e) {
-      promptAction.showToast({ message: '刷新失败' });
-    } finally {
-      this.refreshingText = '刷新凭证';
-    }
-    this.renderAccounts();
-  }
-
-  logout(): void {
-    try {
-      CookieStore.clear();
-      promptAction.showToast({ message: '当前账号凭证已清除' });
-      this.renderAccounts();
-    } catch (e) {
-    }
   }
 
   cacheDirs(): string[] {
@@ -234,46 +187,6 @@ struct SettingsPage {
 
         Scroll() {
           Column({ space: 10 }) {
-            // 账户卡
-            Column({ space: 8 }) {
-              this.section('账户')
-              Text('当前账号：' + (this.activeId.length > 0 ? this.accountLabel(this.activeId) : '未登录') +
-                (CookieStore.roleUid() !== null ? '（UID ' + CookieStore.roleUid() + '）' : ''))
-                .fontSize(14).opacity(0.8)
-              Row({ space: 8 }) {
-                Button(this.refreshingText).fontSize(13).onClick(() => this.refreshCredentials())
-                Button('添加账号').fontSize(13).onClick(() => {
-                  router.pushUrl({ url: 'pages/LoginPage', params: { addAccount: true } });
-                })
-                Button('退出登录').fontSize(13).backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-                  .fontColor(Color.Gray).onClick(() => this.logout())
-              }
-              ForEach(this.accountIds, (id: string) => {
-                Row() {
-                  Text((id === this.activeId ? '✓ ' : '') + this.accountLabel(id))
-                    .fontSize(14)
-                    .layoutWeight(1)
-                  Text(id === this.activeId ? '当前账号' : '切换')
-                    .fontSize(13)
-                    .opacity(0.7)
-                    .onClick(() => {
-                      try {
-                        AccountStore.setActive(id);
-                        this.renderAccounts();
-                      } catch (e) {
-                      }
-                    })
-                }
-                .width('100%')
-                .padding(8)
-              }, (id: string) => id)
-            }
-            .alignItems(HorizontalAlign.Start)
-            .width('100%')
-            .padding(16)
-            .borderRadius(16)
-            .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-
             // 外观卡
             Column({ space: 10 }) {
               this.section('外观')
