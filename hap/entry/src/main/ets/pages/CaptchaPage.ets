@@ -38,7 +38,7 @@ struct CaptchaPage {
 
   aboutToAppear(): void {
     const params = router.getParams() as CaptchaParams | null;
-    if (params !== null) {
+    if (params !== null && params !== undefined) {
       this.gt = params.gt ?? '';
       this.challenge = params.challenge ?? '';
       this.riskType = params.riskType ?? '';

@@ -1,26 +1,39 @@
-// 首页（对应 MainActivity.kt + activity_main.xml）：游戏签到卡、社区签到只读、公告、旅行日历摘要
+// 首页（对应 Android MainActivity + activity_main.xml）：
+// 底部四页签：首页 / 我的角色 / 游戏资讯 / 更多；旅行工具作为「更多」里的二级入口内嵌官方 toolbox。
 import { router } from '@kit.ArkUI';
 import { MiyouApi } from '../core/MiyouApi';
-import { Announcement } from '../core/Announcement';
 import { CookieStore } from '../store/CookieStore';
 import { ToolsPage, ToolsBridge } from './ToolsPage';
+import { CharactersPage } from './CharactersPage';
+import { NewsPage } from './NewsPage';
+import { AppBackgroundLayer } from './AppBackground';
+import { SettingsStore } from '../store/SettingsStore';
 
 @Entry
 @Component
 struct Index {
   @State currentIndex: number = 0;
-  @State signText: string = '点击下方按钮进行游戏签到';
+  @State showTools: boolean = false;
+  @State signText: string = '点击刷新查询今日签到状态';
   @State communityText: string = '社区签到状态：加载中…';
+  @State communitySigned: boolean | null = null;
+  @State coinText: string = '米游币：--';
   @State resinText: string = '树脂：--';
-  @State coinText: string = '洞天宝钱：--';
+  @State resinCoinText: string = '洞天宝钱：--';
   @State expedText: string = '派遣：--';
   @State dailyText: string = '委托：--';
   @State calendarText: string = '旅行日历：--';
-  @State notices: string[] = [];
   @State refreshText: string = '刷新';
+  @State bgSource: number = 0;
 
   aboutToAppear(): void {
+    this.bgSource = SettingsStore.shared() === null ? 0 : (SettingsStore.shared() as SettingsStore).getBackgroundSource();
     this.refreshHome();
+  }
+
+  onPageShow(): void {
+    // 从设置页返回时让背景来源实时生效
+    this.bgSource = SettingsStore.shared() === null ? 0 : (SettingsStore.shared() as SettingsStore).getBackgroundSource();
   }
 
   async refreshHome(): Promise<void> {
@@ -71,13 +84,23 @@ struct Index {
         this.signText = '签到状态查询失败';
       }
 
-      // 社区签到：只读展示（仅手动）
+      // 社区签到：只读状态 + 手动签到按钮（社区签到只允许手动触发）
       try {
         const signed: boolean | null = await MiyouApi.fetchBbsSignedToday(CookieStore.fullCookie());
-        this.communityText = signed === null ? '社区签到状态：未知（仅支持手动签到）'
-          : (signed ? '社区签到：今日已签（仅手动）' : '社区签到：今日未签（仅支持手动签到）');
+        this.communitySigned = signed;
+        this.communityText = signed === null ? '状态未知' : (signed ? '今日已签' : '今日未签');
       } catch (e) {
-        this.communityText = '社区签到状态：获取失败（仅手动）';
+        this.communitySigned = null;
+        this.communityText = '获取失败';
+      }
+
+      // 米游币
+      try {
+        const m = await MiyouApi.fetchBbsMissions(CookieStore.fullCookie(), deviceId);
+        this.coinText = m === null ? '米游币：未知' :
+          ('米游币：今日 ' + m.todayGot + ' / ' + m.todayCanGet + '（总 ' + m.totalPoints + '）');
+      } catch (e) {
+        this.coinText = '米游币：获取失败';
       }
 
       // 实时便签：树脂 / 洞天宝钱 / 派遣 / 委托
@@ -85,8 +108,8 @@ struct Index {
         const stokenCookie: string = CookieStore.stokenCookieStr();
         const resp = await MiyouApi.fetchWidgetResin(stokenCookie, deviceId, deviceFp);
         if (resp.note !== null) {
-          this.resinText = '树脂：' + resp.note.currentResin + ' / ' + resp.note.maxResin;
-          this.coinText = '洞天宝钱：' + resp.note.currentHomeCoin + ' / ' + resp.note.maxHomeCoin;
+          this.resinText = '原粹树脂 ' + resp.note.currentResin + ' / ' + resp.note.maxResin;
+          this.resinCoinText = '洞天宝钱 ' + resp.note.currentHomeCoin + ' / ' + resp.note.maxHomeCoin;
           const exps = resp.note.expeditions;
           if (exps.length > 0) {
             const done = exps.filter((e) => e.status === 'Ongoing' ? false : true).length;
@@ -105,27 +128,11 @@ struct Index {
       // 旅行日历摘要（本月签到奖励）
       try {
         const home = await MiyouApi.fetchLunaHome(lunaCookie, deviceId);
-        const signed: number = home.awards.length;
-        const todayAward: string = signed > 0 ? home.awards[signed - 1].name : '无';
-        this.calendarText = '旅行日历：本月已签 ' + signed + ' 天，今日奖励：' + todayAward;
+        const signedDays: number = home.awards.length;
+        const todayAward: string = signedDays > 0 ? home.awards[signedDays - 1].name : '无';
+        this.calendarText = '旅行日历：本月已签 ' + signedDays + ' 天，今日奖励：' + todayAward;
       } catch (e) {
         this.calendarText = '旅行日历：获取失败';
-      }
-
-      // 公告
-      try {
-        const ann = await Announcement.fetch();
-        const titles: string[] = [];
-        const groups = ann.groups;
-        for (let i = 0; i < groups.length; i++) {
-          const list = groups[i].notices;
-          for (let j = 0; j < list.length && j < 5; j++) {
-            titles.push(groups[i].typeLabel + ' · ' + list[j].title);
-          }
-        }
-        this.notices = titles.slice(0, 15);
-      } catch (e) {
-        this.notices = [];
       }
     } finally {
       this.refreshText = '刷新';
@@ -149,6 +156,24 @@ struct Index {
     }
   }
 
+  /** 社区签到：仅由用户在首页手动点击触发，绝不自动调用。 */
+  async signCommunity(): Promise<void> {
+    try {
+      const r = await MiyouApi.signIn(CookieStore.fullCookie(), CookieStore.deviceId(), CookieStore.deviceFp());
+      if (r.ok && !r.alreadySigned) {
+        this.communitySigned = true;
+        this.communityText = '手动签到成功';
+      } else if (r.alreadySigned) {
+        this.communitySigned = true;
+        this.communityText = '今日已签';
+      } else {
+        this.communityText = '手动签到失败：' + r.message;
+      }
+    } catch (e) {
+      this.communityText = '手动签到失败：网络错误';
+    }
+  }
+
   openPage(name: string): void {
     if (name === 'gacha') {
       router.pushUrl({ url: 'pages/GachaPage' });
@@ -156,26 +181,38 @@ struct Index {
       router.pushUrl({ url: 'pages/LoginPage' });
     } else if (name === 'settings') {
       router.pushUrl({ url: 'pages/SettingsPage' });
-    } else if (name === 'bili') {
-      router.pushUrl({ url: 'pages/BiliDynamicPage' });
     } else if (name === 'review') {
       router.pushUrl({ url: 'pages/OnboardingPage', params: { review: true } });
     }
   }
 
   onBackPress(): boolean {
-    // 旅行工具页签：优先网页后退
-    if (this.currentIndex === 1 && ToolsBridge.canBack()) {
-      ToolsBridge.back();
+    if (this.currentIndex === 3 && this.showTools) {
+      if (ToolsBridge.canBack()) {
+        ToolsBridge.back();
+        return true;
+      }
+      this.showTools = false;
       return true;
     }
     return false;
   }
 
   @Builder
-  card(title: string, body: string) {
+  card(title: string, body: string, badge: string) {
     Column({ space: 6 }) {
-      Text(title).fontSize(16).fontWeight(FontWeight.Bold)
+      Row({ space: 8 }) {
+        Text(title).fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+        if (badge.length > 0) {
+          Text(badge)
+            .fontSize(11)
+            .fontColor('#3D5AF1')
+            .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+            .borderRadius(10)
+            .border({ width: 1, color: '#3D5AF1' })
+        }
+      }
+      .width('100%')
       Text(body).fontSize(14).opacity(0.85)
     }
     .alignItems(HorizontalAlign.Start)
@@ -185,79 +222,129 @@ struct Index {
     .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
   }
 
-  build() {
-    Column() {
-      Text('旅行者便签')
-        .fontSize(22)
-        .fontWeight(FontWeight.Bold)
-        .padding(12)
-      Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
-        TabContent() {
-          Scroll() {
-            Column({ space: 12 }) {
-              Row({ space: 12 }) {
-                Button(this.refreshText).onClick(() => this.refreshHome())
-                Button('游戏签到').onClick(() => this.signGame())
-              }
-              this.card('游戏签到', this.signText)
-              this.card('社区签到（只读）', this.communityText)
-              this.card('实时便签', this.resinText + '　' + this.coinText)
-              this.card('派遣与委托', this.expedText + '　' + this.dailyText)
-              this.card('旅行日历', this.calendarText)
-              Column({ space: 6 }) {
-                Text('公告').fontSize(16).fontWeight(FontWeight.Bold)
-                if (this.notices.length === 0) {
-                  Text('暂无公告').fontSize(14).opacity(0.6)
-                } else {
-                  ForEach(this.notices, (n: string) => {
-                    Text(n).fontSize(14).width('100%')
-                  })
-                }
-              }
-              .alignItems(HorizontalAlign.Start)
-              .width('100%')
-              .padding(14)
-              .borderRadius(12)
-              .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-            }
-            .width('92%')
-            .constraintSize({ minHeight: '100%' })
+  @Builder
+  homeTab() {
+    Scroll() {
+      Column({ space: 12 }) {
+        // 游戏签到卡（含「自动」徽章：定时签到由后台调度承担；顶栏已有刷新/签到按钮）
+        Column({ space: 6 }) {
+          Row({ space: 8 }) {
+            Text('游戏签到').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+            Text('自动')
+              .fontSize(11)
+              .fontColor('#3D5AF1')
+              .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+              .borderRadius(10)
+              .border({ width: 1, color: '#3D5AF1' })
           }
-          .scrollBar(BarState.Auto)
           .width('100%')
-          .layoutWeight(1)
+          Text(this.signText).fontSize(14).opacity(0.85)
         }
-        .tabBar('首页')
-        TabContent() {
-          ToolsPage()
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(14)
+        .borderRadius(12)
+        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+
+        // 社区签到行：只展示状态 + 手动签到按钮（绝不自动调用）
+        Row({ space: 8 }) {
+          Text('社区签到').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+          Text(this.communityText).fontSize(13).opacity(0.7)
+          Button('手动签到').fontSize(12).height(30).onClick(() => this.signCommunity())
         }
-        .tabBar('旅行工具')
-        TabContent() {
-          Scroll() {
-            Column({ space: 10 }) {
-              Text('更多').fontSize(18).fontWeight(FontWeight.Bold).margin({ top: 12 })
-              Button('祈愿分析').width('90%').onClick(() => this.openPage('gacha'))
-              Button('登录 / 添加账号').width('90%').onClick(() => this.openPage('login'))
-              Button('B 站动态').width('90%').onClick(() => this.openPage('bili'))
-              Button('设置').width('90%').onClick(() => this.openPage('settings'))
-              Button('免责声明（查看）').width('90%').onClick(() => this.openPage('review'))
-            }
-            .width('100%')
-            .constraintSize({ minHeight: '100%' })
-          }
-          .scrollBar(BarState.Auto)
-          .width('100%')
-          .layoutWeight(1)
-        }
-        .tabBar('更多')
+        .width('100%')
+        .padding(14)
+        .borderRadius(12)
+        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+
+        // 米游币行
+        this.card('米游币', this.coinText, '')
+        // 实时便签（树脂卡）
+        this.card('实时便签', this.resinText + '　' + this.resinCoinText, '')
+        // 派遣与委托
+        this.card('派遣与委托', this.expedText + '　' + this.dailyText, '')
+        // 旅行日历摘要
+        this.card('旅行日历', this.calendarText, '')
       }
-      .onChange((index: number) => {
-        this.currentIndex = index;
-        if (index === 1) {
-          ToolsBridge.reload();
+      .width('92%')
+      .constraintSize({ minHeight: '100%' })
+    }
+    .scrollBar(BarState.Auto)
+    .width('100%')
+    .layoutWeight(1)
+  }
+
+  @Builder
+  moreTab() {
+    if (this.showTools) {
+      ToolsPage()
+    } else {
+      Scroll() {
+        Column({ space: 10 }) {
+          Text('更多').fontSize(18).fontWeight(FontWeight.Bold).margin({ top: 12 })
+          Button('旅行工具（官方 toolbox）').width('90%').onClick(() => {
+            this.showTools = true;
+            ToolsBridge.reload();
+          })
+          Button('祈愿分析').width('90%').onClick(() => this.openPage('gacha'))
+          Button('登录 / 添加账号').width('90%').onClick(() => this.openPage('login'))
+          Button('设置').width('90%').onClick(() => this.openPage('settings'))
+          Button('免责声明（查看）').width('90%').onClick(() => this.openPage('review'))
         }
-      })
+        .width('100%')
+        .constraintSize({ minHeight: '100%' })
+      }
+      .scrollBar(BarState.Auto)
+      .width('100%')
       .layoutWeight(1)
+    }
+  }
+
+  build() {
+    Stack() {
+      // 软件背景（设置里选择后生效：0 无 / 1 每日随机 / 2 必应每日一图）
+      AppBackgroundLayer({ source: this.bgSource })
+
+      Column() {
+        Row({ space: 12 }) {
+          Text('旅行者便签')
+            .fontSize(22)
+            .fontWeight(FontWeight.Bold)
+            .layoutWeight(1)
+          if (this.currentIndex === 0) {
+            Button(this.refreshText).fontSize(13).height(32).onClick(() => this.refreshHome())
+            Button('游戏签到').fontSize(13).height(32).onClick(() => this.signGame())
+          }
+        }
+        .width('94%')
+        .padding({ top: 12, bottom: 4 })
+        .backgroundColor(this.bgSource === 0 ? $r('sys.color.ohos_id_color_sub_background') : Color.Transparent)
+
+        Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
+          TabContent() {
+            this.homeTab()
+          }
+          .tabBar('首页')
+          TabContent() {
+            CharactersPage({ active: this.currentIndex === 1 })
+          }
+          .tabBar('我的角色')
+          TabContent() {
+            NewsPage({ active: this.currentIndex === 2 })
+          }
+          .tabBar('游戏资讯')
+          TabContent() {
+            this.moreTab()
+          }
+          .tabBar('更多')
+        }
+        .onChange((index: number) => {
+          this.currentIndex = index;
+        })
+        .layoutWeight(1)
+      }
+      .width('100%')
+      .height('100%')
     }
     .width('100%')
     .height('100%')

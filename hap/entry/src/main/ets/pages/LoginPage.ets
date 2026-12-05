@@ -39,7 +39,7 @@ struct LoginPage {
 
   aboutToAppear(): void {
     const params = router.getParams() as LoginParams | null;
-    if (params !== null) {
+    if (params !== null && params !== undefined) {
       this.addAccount = params.addAccount === true;
     }
     this.startQrLogin();

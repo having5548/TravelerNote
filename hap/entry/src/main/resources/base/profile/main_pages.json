@@ -5,7 +5,6 @@
     "pages/LoginPage",
     "pages/SettingsPage",
     "pages/OnboardingPage",
-    "pages/CaptchaPage",
-    "pages/BiliDynamicPage"
+    "pages/CaptchaPage"
   ]
 }
