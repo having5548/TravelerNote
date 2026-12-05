@@ -34,16 +34,8 @@ export class GachaStore {
       return [];
     }
     try {
-      let root = J.root(text);
-      if (root === null) {
-        return [];
-      }
-      // files/gacha.json 顶层就是数组：包一层取出再逐条解析
-      let wrap = J.root('{"items":' + text + '}');
-      if (wrap === null) {
-        return [];
-      }
-      let arr = J.arr(wrap['items']);
+      // files/gacha.json 顶层就是数组，直接按数组解析
+      let arr = J.arr(JSON.parse(text) as Object);
       if (arr === null) {
         return [];
       }

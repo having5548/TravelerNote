@@ -198,7 +198,7 @@ export class GachaPools {
     if (raw === null || raw.length < 10) {
       return '—';
     }
-    return raw.substring(0, 10).replace('-', '.');
+    return raw.substring(0, 10).split('-').join('.');
   }
 
   /** 全部卡池，最新的在前。所有类型整段历史并成一张卡（对齐胡桃：总抽数 + 全部五星一起看）。 */
