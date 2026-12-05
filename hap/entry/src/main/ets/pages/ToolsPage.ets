@@ -91,9 +91,11 @@ export struct ToolsPage {
         .fileAccess(true)
         .mixedMode(MixedMode.All)
         .onControllerAttached(() => {
-          let ua: string = ApiConst.UA_WEB;
+          // 必须伪装成安卓米游社 App，暴露 HarmonyOS 标识会触发风控
+          let ua: string = ApiConst.UA_WEB_CURRENT;
           if (!ua || ua.length === 0) {
-            ua = 'Mozilla/5.0 (Linux; Android 13; HarmonyOS) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36 miHoYoBBS/2.57.1';
+            ua = 'Mozilla/5.0 (Linux; Android 12; Unspecified Device) AppleWebKit/537.36 ' +
+              '(KHTML, like Gecko) Version/4.0 Chrome/103.0.5060.129 Mobile Safari/537.36 miHoYoBBS/2.57.1';
           }
           this.controller.setCustomUserAgent(ua);
           ToolsBridge.controller = this.controller;

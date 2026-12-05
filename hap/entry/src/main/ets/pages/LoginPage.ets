@@ -249,6 +249,7 @@ struct LoginPage {
         Column({ space: 12 }) {
           Text(this.qrStatus).fontSize(15)
           if (this.qrUrl.length > 0) {
+            QRCode(this.qrUrl).width(220).height(220)
             Text(this.qrUrl)
               .fontSize(12)
               .maxLines(4)

@@ -142,6 +142,14 @@ export class SettingsStore {
 
   // ---------------- 外观 ----------------
 
+  /** 六套主题强调色板（与 SettingsPage 的 ACCENT_COLORS 一致）。 */
+  static readonly ACCENT_COLORS: Array<string> = ['#5B6CF0', '#00897B', '#8E24AA', '#E91E63', '#F57C00', '#43A047'];
+
+  /** 取主题强调色：0..5 对应色板，ACCENT_AUTO 或非法值回落 Blue。 */
+  static accentColor(value: number): string {
+    return SettingsStore.ACCENT_COLORS[value >= 0 && value < SettingsStore.ACCENT_COLORS.length ? value : 0];
+  }
+
   /** 暗夜模式：0=跟随系统 1=浅色 2=深色。 */
   getNightMode(): number {
     return Prefs.getInt(this.sp, 'night_mode', 0);

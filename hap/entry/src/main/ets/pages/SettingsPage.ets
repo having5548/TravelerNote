@@ -74,6 +74,12 @@ struct SettingsPage {
       s.setThemeAccent(v);
     }
     this.accent = v;
+    AppStorage.setOrCreate('theme_accent', v);
+  }
+
+  /** 当前主题强调色（ACCENT_AUTO 回落 Blue）。 */
+  accentColor(): string {
+    return SettingsStore.accentColor(this.accent);
   }
 
   setNightMode(v: number): void {
@@ -279,7 +285,8 @@ struct SettingsPage {
                     .width(28).height(28)
                     .borderRadius(14)
                     .backgroundColor(this.accent === SettingsStore.ACCENT_AUTO ? '#999999' : '#CCCCCC')
-                    .border({ width: this.accent === SettingsStore.ACCENT_AUTO ? 2 : 0, color: '#3D5AF1' })
+                    .border({ width: this.accent === SettingsStore.ACCENT_AUTO ? 2 : 0, color: this.accentColor() })
+                    .fontColor(this.accent === SettingsStore.ACCENT_AUTO ? Color.White : undefined)
                     .onClick(() => this.setAccent(SettingsStore.ACCENT_AUTO))
                   Text('自动').fontSize(10).opacity(0.6)
                 }
@@ -288,7 +295,7 @@ struct SettingsPage {
                     Circle()
                       .width(28).height(28)
                       .fill(c)
-                      .stroke(this.accent === i ? '#3D5AF1' : c)
+                      .stroke(this.accent === i ? Color.White : c)
                       .strokeWidth(this.accent === i ? 2 : 0)
                       .onClick(() => this.setAccent(i))
                     Text(' ').fontSize(10)
