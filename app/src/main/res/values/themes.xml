@@ -4,7 +4,7 @@
       Material Design 3 令牌层。
       颜色全部来自 .tmp/gen_m3.js 生成的 colors_m3.xml（values/ 浅色、values-night/ 深色），
       这里只写一次角色，日夜切换交给资源限定符；强调色由 ThemeOverlay.TravelerNote.<Accent> 覆盖，
-      Android 12+ 选「跟随壁纸」时改为动态取色（见 ThemeHelper）。
+      表面/文字始终保持 linen 中性色，故不使用动态取色（见 ThemeHelper）。
     -->
     <style name="Theme.TravelerNote.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- 强调色族：默认 Blue 色板 -->

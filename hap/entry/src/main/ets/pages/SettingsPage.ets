@@ -28,7 +28,7 @@ import {
 } from './Theme';
 
 /** 主题强调色板：Blue/Teal/Purple/Rose/Orange/Green（与 Android 六套色板对应）。 */
-const ACCENT_COLORS: Array<string> = ['#5B6CF0', '#00897B', '#8E24AA', '#E91E63', '#F57C00', '#43A047'];
+const ACCENT_COLORS: Array<string> = ['#2E5AD8', '#006A6A', '#6146CC', '#AF2362', '#8E4E00', '#006D41'];
 
 /** 色板名称（仅用于展示，索引与 ACCENT_COLORS 一一对应）。 */
 const ACCENT_NAMES: Array<string> = ['蓝', '青', '紫', '玫', '橙', '绿'];
@@ -54,7 +54,7 @@ const BG_DESCS: Array<string> = [
 struct SettingsPage {
   @State version: string = '';
   @State cacheSizeText: string = '';
-  @State accent: number = SettingsStore.ACCENT_AUTO;
+  @State accent: number = 0;
   @State nightMode: number = 0;
   @State bgSource: number = 0;
   @State seamlessCaptcha: boolean = false;
@@ -69,7 +69,9 @@ struct SettingsPage {
     const s = SettingsStore.shared();
     if (s !== null) {
       const st: SettingsStore = s as SettingsStore;
-      this.accent = st.getThemeAccent();
+      // 旧版本存的 ACCENT_AUTO(-1) 现在等价于 Blue(0)，否则一个色点都不会被选中。
+      const stored: number = st.getThemeAccent();
+      this.accent = stored === SettingsStore.ACCENT_AUTO ? 0 : stored;
       this.nightMode = st.getNightMode();
       hilog.info(0xC0DE, 'Night', 'load pref=%{public}d', this.nightMode);
       this.bgSource = st.getBackgroundSource();
@@ -91,7 +93,7 @@ struct SettingsPage {
     AppStorage.setOrCreate('theme_accent', v);
   }
 
-  /** 当前主题强调色（ACCENT_AUTO 回落 Blue）。 */
+  /** 当前主题强调色（非法值回落 Blue）。 */
   accentColor(): string {
     return SettingsStore.accentColor(this.accent);
   }
@@ -212,37 +214,13 @@ struct SettingsPage {
         .fontWeight(W_SEMIBOLD)
         .fontColor(ink())
         .width('100%')
-      Text('跟随系统，或从六套色板里选一个作为可点元素的强调色')
+      Text('从六套色板里选一个作为可点元素的强调色')
         .fontSize(F_OPTION_DESC)
         .fontColor(secondary())
         .maxLines(2)
         .width('100%')
 
       Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
-        // 跟随系统：圆内显示当前生效的强调色
-        Column({ space: 4 }) {
-          Stack() {
-            Circle()
-              .width(28)
-              .height(28)
-              .fill(this.accentColor())
-            if (this.accent === SettingsStore.ACCENT_AUTO) {
-              Text('✓')
-                .fontSize(14)
-                .fontWeight(W_BOLD)
-                .fontColor(ON_ACCENT)
-            }
-          }
-          .width(44)
-          .height(44)
-
-          Text('自动')
-            .fontSize(F_CHART_LABEL)
-            .fontColor(this.accent === SettingsStore.ACCENT_AUTO ? ink() : secondary())
-        }
-        .margin({ right: 12, bottom: 8 })
-        .onClick(() => this.setAccent(SettingsStore.ACCENT_AUTO))
-
         ForEach(ACCENT_COLORS, (c: string, i: number) => {
           Column({ space: 4 }) {
             Stack() {

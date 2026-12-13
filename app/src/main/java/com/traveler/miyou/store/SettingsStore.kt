@@ -37,8 +37,8 @@ class SettingsStore(context: Context) {
         set(value) = sp.edit().putString("captcha_userkey", value).apply()
 
     /**
-     * 主题强调色：0..5 对应 Blue/Teal/Purple/Rose/Orange/Green 六套 M3 色板，
-     * [ACCENT_AUTO] 表示跟随壁纸（Android 12+ 动态取色，取不到回落 Blue）。
+     * 主题强调色：0..5 对应 Blue/Teal/Purple/Rose/Orange/Green 六套色板。
+     * [ACCENT_AUTO] 是 1.3.3 及更早版本的「跟随壁纸」旧值，现已停用，读到时按 Blue(0) 处理。
      */
     var themeAccent: Int
         get() = sp.getInt("theme_accent", ACCENT_AUTO)

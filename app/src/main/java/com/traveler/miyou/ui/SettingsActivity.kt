@@ -342,13 +342,9 @@ class SettingsActivity : AppCompatActivity() {
         dot.layoutParams = android.widget.LinearLayout.LayoutParams(size, size).apply {
             marginEnd = dp(8)
         }
-        dot.background = if (index == ThemeHelper.ACCENT_AUTO) {
-            AccentWheelDrawable(ThemeHelper.accentSwatchColors.map { getColor(it) }.toIntArray())
-        } else {
-            GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(getColor(ThemeHelper.accentSwatchColors[index]))
-            }
+        dot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(getColor(ThemeHelper.accentSwatchColors[index]))
         }
         if (index == selected) {
             dot.addView(TextView(this).apply {
@@ -361,11 +357,7 @@ class SettingsActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             ))
         }
-        dot.contentDescription = if (index == ThemeHelper.ACCENT_AUTO) {
-            getString(R.string.settings_accent_auto)
-        } else {
-            getString(R.string.settings_accent_fmt, index + 1)
-        }
+        dot.contentDescription = getString(R.string.settings_accent_fmt, index + 1)
         dot.setOnClickListener {
             if (settings.themeAccent != index) {
                 settings.themeAccent = index
@@ -373,23 +365,6 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         binding.themeRow.addView(dot)
-    }
-
-    /** 「跟随壁纸」色点：把 6 套色板拼成的圆形色轮，表示颜色由系统壁纸决定。 */
-    private class AccentWheelDrawable(private val colors: IntArray) : android.graphics.drawable.Drawable() {
-        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        override fun draw(canvas: android.graphics.Canvas) {
-            val r = bounds.width() / 2f
-            paint.shader = android.graphics.SweepGradient(
-                bounds.centerX().toFloat(), bounds.centerY().toFloat(),
-                colors + colors[0], null
-            )
-            canvas.drawCircle(bounds.centerX().toFloat(), bounds.centerY().toFloat(), r, paint)
-        }
-        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
-        override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }
-        @Deprecated("Deprecated in Java")
-        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
     }
 
     /** 切换主题/账号后强制重启应用以完整刷新。 */

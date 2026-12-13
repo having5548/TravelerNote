@@ -12,7 +12,7 @@ import com.traveler.miyou.store.SettingsStore
 
 object ThemeHelper {
 
-    /** themeAccent 的「跟随壁纸」档：Android 12+ 用动态取色，更低版本回落 Blue 色板。 */
+    /** 1.3.3 及更早版本的「跟随壁纸」旧值；现已停用，读到就按 Blue 色板处理。 */
     const val ACCENT_AUTO = SettingsStore.ACCENT_AUTO
 
     /** 设置页色点用的 6 套预览色（= 各色板的 M3 primary，深浅色自动切换）。 */
@@ -41,8 +41,8 @@ object ThemeHelper {
     /**
      * 套强调色（必须早于 setContentView）：
      *
-     * 「跟随壁纸」档走 Material You 动态取色，取不到（Android 11 及以下、或厂商裁剪）就回落 Blue；
-     * 其余 6 档用生成好的全角色 ThemeOverlay（见 res/values/themes_accents.xml）。
+     * 6 档都走生成好的全角色 ThemeOverlay（见 res/values/themes_accents.xml），旧值 ACCENT_AUTO 也归到 Blue；
+     * 不再用 Material You 动态取色——它会连表面/文字一起换成壁纸色，破坏 linen 中性色。
      * 材质（磨砂/亚克力）由下面的 Glass overlay 把承载面换成半透明，卡片是 M3 容器色，
      * 只换角色不改组件，组件自身的不透明度与新角色无缝接上。
      */
@@ -50,8 +50,7 @@ object ThemeHelper {
         val settings = SettingsStore(activity)
         val index = settings.themeAccent
         if (index == ACCENT_AUTO) {
-            // 「跟随壁纸」档也固定用 Blue（= Linen Cobalt 钴蓝）：动态取色会连表面/文字一起
-            // 换成壁纸色，破坏 linen 中性色，故不再启用 DynamicColors。
+            // 旧版「跟随壁纸」值：固定用 Blue（= Linen Cobalt 钴蓝）。
             activity.theme.applyStyle(accentOverlays[0], true)
         } else {
             activity.theme.applyStyle(accentOverlays.getOrElse(index) { accentOverlays[0] }, true)

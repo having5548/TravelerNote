@@ -142,10 +142,10 @@ export class SettingsStore {
 
   // ---------------- 外观 ----------------
 
-  /** 六套主题强调色板（与 SettingsPage 的 ACCENT_COLORS 一致）。 */
-  static readonly ACCENT_COLORS: Array<string> = ['#5B6CF0', '#00897B', '#8E24AA', '#E91E63', '#F57C00', '#43A047'];
+  /** 六套主题强调色板（与 SettingsPage 的 ACCENT_COLORS、Android colors_m3.xml 一致）。 */
+  static readonly ACCENT_COLORS: Array<string> = ['#2E5AD8', '#006A6A', '#6146CC', '#AF2362', '#8E4E00', '#006D41'];
 
-  /** 取主题强调色：0..5 对应色板，ACCENT_AUTO 或非法值回落 Blue。 */
+  /** 取主题强调色：0..5 对应色板，ACCENT_AUTO（旧「跟随系统」值）或非法值回落 Blue。 */
   static accentColor(value: number): string {
     return SettingsStore.ACCENT_COLORS[value >= 0 && value < SettingsStore.ACCENT_COLORS.length ? value : 0];
   }
