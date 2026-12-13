@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#5B6CF0</color>
-    <color name="primary_dark">#4456C8</color>
+    <color name="primary">#2E5AD8</color>
+    <color name="primary_dark">#2E5AD8</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="background">#F6F7FB</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="text_primary">#1F2430</color>
-    <color name="text_secondary">#8A93A6</color>
-    <color name="divider">#ECEFF5</color>
+    <color name="background">#FBF4EC</color>
+    <color name="surface">#FBF4EC</color>
+    <color name="text_primary">#1E1C19</color>
+    <color name="text_secondary">#78726A</color>
+    <color name="divider">#E2D7CB</color>
     <color name="resin">#3D7BFF</color>
     <color name="task">#22A06B</color>
     <color name="expedition">#8B5CF6</color>
@@ -17,23 +17,23 @@
     <color name="ic_launcher_background">#5B6CF0</color>
 
     <!-- 旅行日历格子 -->
-    <color name="calendar_cell">#F7F8FC</color>
-    <color name="calendar_cell_done">#E9ECF5</color>
+    <color name="calendar_cell">#F1E7DE</color>
+    <color name="calendar_cell_done">#E9DFD5</color>
 
     <!-- 启用磨砂/亚克力时的半透明 surface（浅色） -->
-    <color name="surface_glass">#F2FFFFFF</color>
+    <color name="surface_glass">#F2FBF4EC</color>
 
     <!-- 有背景图时状态栏压的薄雾（浅色），与工具栏遮罩顶部同色，避免顶部一条原图太突兀 -->
-    <color name="scrim_status_bar">#D9FFFFFF</color>
+    <color name="scrim_status_bar">#D9FBF4EC</color>
     <!-- 顶栏背后是偏暗的壁纸时压的黑雾（与白色标题/图标配套） -->
     <color name="scrim_status_bar_dark">#B3000000</color>
 
     <!-- 资讯来源分段控件：浅色轨道 + 白色滑块（Apple 风格） -->
-    <color name="seg_track">#ECEEF4</color>
-    <color name="seg_thumb">#FFFFFF</color>
+    <color name="seg_track">#E9DFD5</color>
+    <color name="seg_thumb">#FBF4EC</color>
 
     <!-- 主题强调色 -->
-    <color name="accent_blue">#5B6CF0</color>
+    <color name="accent_blue">#2E5AD8</color>
     <color name="accent_teal">#0FA3A3</color>
     <color name="accent_purple">#7C5CF0</color>
     <color name="accent_rose">#E0558B</color>
@@ -44,17 +44,17 @@
       Material 3 色彩角色（对标 Shizuku 的 M3 风格）：
       卡片用 colorSurfaceContainerHigh 填充；图标用 colorPrimaryContainer 圆形底 + colorOnPrimaryContainer 前景。
     -->
-    <color name="surface_container">#F7F8FC</color>
-    <color name="surface_container_high">#EFF1F8</color>
-    <color name="surface_container_highest">#E7EAF4</color>
-    <color name="on_surface">#1F2430</color>
-    <color name="on_surface_variant">#7C8698</color>
-    <color name="outline_variant">#E4E8F1</color>
-    <color name="secondary_container">#EBEEF6</color>
+    <color name="surface_container">#F1E7DE</color>
+    <color name="surface_container_high">#F1E7DE</color>
+    <color name="surface_container_highest">#E9DFD5</color>
+    <color name="on_surface">#1E1C19</color>
+    <color name="on_surface_variant">#78726A</color>
+    <color name="outline_variant">#E2D7CB</color>
+    <color name="secondary_container">#E9DFD5</color>
 
     <!-- 展开的悬浮菜单背后的遮罩：把下方卡片压暗，菜单才"浮"得出来 -->
     <color name="scrim_menu">#33000000</color>
-    <color name="on_secondary_container">#2A3242</color>
+    <color name="on_secondary_container">#1E1C19</color>
 
     <!-- 每个强调色各自的 primaryContainer（浅色 tint）与容器上的前景色 -->
     <color name="primary_container_blue">#E2E7FF</color>
@@ -73,4 +73,20 @@
     <color name="gacha_up">#B67A12</color>
     <color name="gacha_lost">#B0453A</color>
     <color name="gacha_hard">#2F63B0</color>
+
+    <color name="linen_paper">#FBF4EC</color>
+    <color name="linen_card">#F1E7DE</color>
+    <color name="linen_well">#E9DFD5</color>
+    <color name="linen_hairline">#E2D7CB</color>
+    <color name="linen_ink">#1E1C19</color>
+    <color name="linen_text">#3A3631</color>
+    <color name="linen_secondary">#78726A</color>
+    <color name="linen_tertiary">#A59D93</color>
+    <color name="linen_primary">#2E5AD8</color>
+    <color name="linen_on_primary">#FFFFFF</color>
+    <color name="linen_primary_soft">#1A2E5AD8</color>
+    <color name="linen_bar_rest">#382E5AD8</color>
+    <color name="linen_primary_inverse">#5A80F0</color>
+    <color name="linen_inverse_surface">#1E1C19</color>
+    <color name="linen_inverse_on_surface">#FBF4EC</color>
 </resources>

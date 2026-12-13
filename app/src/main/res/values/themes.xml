@@ -8,42 +8,42 @@
     -->
     <style name="Theme.TravelerNote.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- 强调色族：默认 Blue 色板 -->
-        <item name="colorPrimary">@color/m3_blue_primary</item>
-        <item name="colorOnPrimary">@color/m3_blue_on_primary</item>
-        <item name="colorPrimaryContainer">@color/m3_blue_primary_container</item>
-        <item name="colorOnPrimaryContainer">@color/m3_blue_on_primary_container</item>
-        <item name="colorSecondary">@color/m3_blue_secondary</item>
-        <item name="colorOnSecondary">@color/m3_blue_on_secondary</item>
-        <item name="colorSecondaryContainer">@color/m3_blue_secondary_container</item>
-        <item name="colorOnSecondaryContainer">@color/m3_blue_on_secondary_container</item>
-        <item name="colorTertiary">@color/m3_blue_tertiary</item>
-        <item name="colorOnTertiary">@color/m3_blue_on_tertiary</item>
-        <item name="colorTertiaryContainer">@color/m3_blue_tertiary_container</item>
-        <item name="colorOnTertiaryContainer">@color/m3_blue_on_tertiary_container</item>
+        <item name="colorPrimary">@color/linen_primary</item>
+        <item name="colorOnPrimary">@color/linen_on_primary</item>
+        <item name="colorPrimaryContainer">@color/linen_primary_soft</item>
+        <item name="colorOnPrimaryContainer">@color/linen_primary</item>
+        <item name="colorSecondary">@color/linen_secondary</item>
+        <item name="colorOnSecondary">@color/linen_on_primary</item>
+        <item name="colorSecondaryContainer">@color/linen_well</item>
+        <item name="colorOnSecondaryContainer">@color/linen_ink</item>
+        <item name="colorTertiary">@color/linen_tertiary</item>
+        <item name="colorOnTertiary">@color/linen_on_primary</item>
+        <item name="colorTertiaryContainer">@color/linen_well</item>
+        <item name="colorOnTertiaryContainer">@color/linen_ink</item>
         <item name="colorError">@color/m3_error</item>
         <item name="colorOnError">@color/m3_on_error</item>
         <item name="colorErrorContainer">@color/m3_error_container</item>
         <item name="colorOnErrorContainer">@color/m3_on_error_container</item>
 
         <!-- 中性面：容器层级 5 档（卡片＝High，浮层＝Highest，页面底＝Surface） -->
-        <item name="colorSurface">@color/m3_blue_surface</item>
-        <item name="colorSurfaceDim">@color/m3_blue_surface_dim</item>
-        <item name="colorSurfaceBright">@color/m3_blue_surface_bright</item>
-        <item name="colorSurfaceContainerLowest">@color/m3_blue_surface_container_lowest</item>
-        <item name="colorSurfaceContainerLow">@color/m3_blue_surface_container_low</item>
-        <item name="colorSurfaceContainer">@color/m3_blue_surface_container</item>
-        <item name="colorSurfaceContainerHigh">@color/m3_blue_surface_container_high</item>
-        <item name="colorSurfaceContainerHighest">@color/m3_blue_surface_container_highest</item>
-        <item name="colorOnSurface">@color/m3_blue_on_surface</item>
-        <item name="colorSurfaceVariant">@color/m3_blue_surface_variant</item>
-        <item name="colorOnSurfaceVariant">@color/m3_blue_on_surface_variant</item>
-        <item name="colorOutline">@color/m3_blue_outline</item>
-        <item name="colorOutlineVariant">@color/m3_blue_outline_variant</item>
-        <item name="colorSurfaceInverse">@color/m3_blue_inverse_surface</item>
-        <item name="colorOnSurfaceInverse">@color/m3_blue_inverse_on_surface</item>
-        <item name="colorPrimaryInverse">@color/m3_blue_inverse_primary</item>
-        <item name="android:colorBackground">@color/m3_blue_surface</item>
-        <item name="colorOnBackground">@color/m3_blue_on_background</item>
+        <item name="colorSurface">@color/linen_paper</item>
+        <item name="colorSurfaceDim">@color/linen_well</item>
+        <item name="colorSurfaceBright">@color/linen_paper</item>
+        <item name="colorSurfaceContainerLowest">@color/linen_paper</item>
+        <item name="colorSurfaceContainerLow">@color/linen_paper</item>
+        <item name="colorSurfaceContainer">@color/linen_card</item>
+        <item name="colorSurfaceContainerHigh">@color/linen_card</item>
+        <item name="colorSurfaceContainerHighest">@color/linen_well</item>
+        <item name="colorOnSurface">@color/linen_ink</item>
+        <item name="colorSurfaceVariant">@color/linen_well</item>
+        <item name="colorOnSurfaceVariant">@color/linen_secondary</item>
+        <item name="colorOutline">@color/linen_tertiary</item>
+        <item name="colorOutlineVariant">@color/linen_hairline</item>
+        <item name="colorSurfaceInverse">@color/linen_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/linen_inverse_on_surface</item>
+        <item name="colorPrimaryInverse">@color/linen_primary_inverse</item>
+        <item name="android:colorBackground">@color/linen_paper</item>
+        <item name="colorOnBackground">@color/linen_ink</item>
 
         <!-- 组件默认样式：代码里 new 出来的卡片也走 M3 Filled Card -->
         <item name="materialCardViewStyle">@style/Widget.TravelerNote.Card</item>
@@ -56,7 +56,7 @@
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.TravelerNote.ExtraLarge</item>
 
         <!-- 窗口 -->
-        <item name="android:windowBackground">@color/m3_blue_surface</item>
+        <item name="android:windowBackground">@color/linen_paper</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
@@ -118,9 +118,8 @@
     <style name="Widget.TravelerNote.FabMenuItem" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">?attr/colorSurfaceContainerHighest</item>
         <item name="shapeAppearance">?attr/shapeAppearanceCornerMedium</item>
-        <item name="cardElevation">3dp</item>
-        <item name="strokeColor">?attr/colorOutlineVariant</item>
-        <item name="strokeWidth">1dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
         <item name="contentPadding">0dp</item>
         <item name="rippleColor">?attr/colorPrimaryContainer</item>
     </style>

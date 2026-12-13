@@ -23,8 +23,8 @@ android {
         applicationId = "com.traveler.miyou"
         minSdk = 30
         targetSdk = 34
-        versionCode = 31
-        versionName = "1.3.3"
+        versionCode = 32
+        versionName = "1.3.4"
         vectorDrawables.useSupportLibrary = true
     }
 

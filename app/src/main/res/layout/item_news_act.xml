@@ -6,8 +6,9 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
     app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-    app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
-    app:cardElevation="0dp">
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp"
+        app:shapeAppearance="?attr/shapeAppearanceCornerLarge">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,22 +27,24 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textColor="?attr/colorOnSurface"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/pill_bg"
-                android:paddingStart="8dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="2dp"
-                android:textColor="?attr/colorPrimary"
-                android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
+                android:layout_marginStart="12dp"
+                android:background="@drawable/lc_pill"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <TextView
@@ -49,8 +52,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
+            android:textColor="?attr/colorTertiary"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/countdown"
@@ -58,7 +61,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="?attr/colorPrimary"
-            android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
+            android:textSize="13.5sp" />
 
         <TextView
             android:id="@+id/rewards"
@@ -66,6 +69,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
+            android:textSize="13.5sp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

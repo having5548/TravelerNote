@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 旅行日历格子（深色） -->
-    <color name="calendar_cell">#1B1E2A</color>
-    <color name="calendar_cell_done">#262A38</color>
+    <color name="calendar_cell">#26231F</color>
+    <color name="calendar_cell_done">#312D28</color>
 
     <!-- 启用磨砂/亚克力时的半透明 surface（深色） -->
-    <color name="surface_glass">#F21A1D26</color>
+    <color name="surface_glass">#F21A1815</color>
 
     <!-- 有背景图时状态栏压的薄雾（深色） -->
     <color name="scrim_status_bar">#CC000000</color>
 
     <!-- 资讯来源分段控件（深色） -->
-    <color name="seg_track">#20232E</color>
-    <color name="seg_thumb">#3C4250</color>
+    <color name="seg_track">#26231F</color>
+    <color name="seg_thumb">#312D28</color>
 
     <!-- Material 3 色彩角色（深色）：与浅色一一对应 -->
-    <color name="surface_container">#1B1E27</color>
-    <color name="surface_container_high">#242833</color>
-    <color name="surface_container_highest">#2D3242</color>
-    <color name="on_surface">#E6E8F0</color>
-    <color name="on_surface_variant">#9AA3B5</color>
-    <color name="outline_variant">#313648</color>
-    <color name="secondary_container">#262A36</color>
+    <color name="surface_container">#26231F</color>
+    <color name="surface_container_high">#26231F</color>
+    <color name="surface_container_highest">#312D28</color>
+    <color name="on_surface">#F3EDE4</color>
+    <color name="on_surface_variant">#A39C92</color>
+    <color name="outline_variant">#3A352F</color>
+    <color name="secondary_container">#312D28</color>
     <color name="scrim_menu">#59000000</color>
-    <color name="on_secondary_container">#DCE0EA</color>
+    <color name="on_secondary_container">#F3EDE4</color>
 
     <color name="primary_container_blue">#2A3170</color>
     <color name="on_primary_container_blue">#DDE1FF</color>
@@ -41,4 +41,28 @@
     <color name="gacha_up">#EDBE62</color>
     <color name="gacha_lost">#E8907F</color>
     <color name="gacha_hard">#8FB9F5</color>
+
+    <color name="primary">#5A80F0</color>
+    <color name="primary_dark">#5A80F0</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="background">#1A1815</color>
+    <color name="surface">#1A1815</color>
+    <color name="text_primary">#F3EDE4</color>
+    <color name="text_secondary">#A39C92</color>
+    <color name="divider">#3A352F</color>
+    <color name="linen_paper">#1A1815</color>
+    <color name="linen_card">#26231F</color>
+    <color name="linen_well">#312D28</color>
+    <color name="linen_hairline">#3A352F</color>
+    <color name="linen_ink">#F3EDE4</color>
+    <color name="linen_text">#DDD6CC</color>
+    <color name="linen_secondary">#A39C92</color>
+    <color name="linen_tertiary">#6F6961</color>
+    <color name="linen_primary">#5A80F0</color>
+    <color name="linen_on_primary">#FFFFFF</color>
+    <color name="linen_primary_soft">#1A2E5AD8</color>
+    <color name="linen_bar_rest">#382E5AD8</color>
+    <color name="linen_primary_inverse">#2E5AD8</color>
+    <color name="linen_inverse_surface">#F3EDE4</color>
+    <color name="linen_inverse_on_surface">#1A1815</color>
 </resources>

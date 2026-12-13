@@ -2,6 +2,8 @@
 import { webview } from '@kit.ArkWeb';
 import { ApiConst } from '../core/ApiConst';
 import { CookieStore } from '../store/CookieStore';
+import { PageHeading } from './Ui';
+import { accent, hairline, paper } from './Theme';
 
 const TOOLBOX_URL = 'https://webstatic.mihoyo.com/bbs/event/e20200511toolbox/index.html?game_biz=ys_cn';
 
@@ -96,43 +98,56 @@ export struct ToolsPage {
   }
 
   build() {
-    Stack({ alignContent: Alignment.Top }) {
-      Web({ src: TOOLBOX_URL, controller: this.controller })
-        .javaScriptAccess(true)
-        .domStorageAccess(true)
-        .fileAccess(true)
-        .mixedMode(MixedMode.All)
-        .onControllerAttached(() => {
-          // 必须伪装成安卓米游社 App，暴露 HarmonyOS 标识会触发风控
-          let ua: string = ApiConst.UA_WEB_CURRENT;
-          if (!ua || ua.length === 0) {
-            ua = 'Mozilla/5.0 (Linux; Android 12; Unspecified Device) AppleWebKit/537.36 ' +
-              '(KHTML, like Gecko) Version/4.0 Chrome/103.0.5060.129 Mobile Safari/537.36 miHoYoBBS/2.57.1';
-          }
-          this.controller.setCustomUserAgent(ua);
-          ToolsBridge.controller = this.controller;
-          this.injectCookies(TOOLBOX_URL);
-          this.controller.loadUrl(TOOLBOX_URL);
-        })
-        .onPageBegin(() => {
-          this.injectCookies(TOOLBOX_URL);
-          try {
-            this.controller.runJavaScript(SDK_SHIM);
-          } catch (e) {
-          }
-        })
-        .onProgressChange((ev: OnProgressChangeEvent) => {
-          const newProgress: number = ev.newProgress;
-          this.progress = newProgress;
-          this.showProgress = newProgress < 100;
-        })
-      if (this.showProgress) {
-        Progress({ value: this.progress, total: 100, type: ProgressType.Linear })
+    Column() {
+      // 标题区：纸色大标题，无底色横幅
+      PageHeading({ title: '旅行工具', widthPct: '100%' })
+
+      // 网页容器：只换外层容器与进度条配色，Web 的加载 / 注入逻辑保持原样
+      Stack({ alignContent: Alignment.Top }) {
+        Web({ src: TOOLBOX_URL, controller: this.controller })
+          .javaScriptAccess(true)
+          .domStorageAccess(true)
+          .fileAccess(true)
+          .mixedMode(MixedMode.All)
           .width('100%')
-          .height(3)
+          .height('100%')
+          .onControllerAttached(() => {
+            // 必须伪装成安卓米游社 App，暴露 HarmonyOS 标识会触发风控
+            let ua: string = ApiConst.UA_WEB_CURRENT;
+            if (!ua || ua.length === 0) {
+              ua = 'Mozilla/5.0 (Linux; Android 12; Unspecified Device) AppleWebKit/537.36 ' +
+                '(KHTML, like Gecko) Version/4.0 Chrome/103.0.5060.129 Mobile Safari/537.36 miHoYoBBS/2.57.1';
+            }
+            this.controller.setCustomUserAgent(ua);
+            ToolsBridge.controller = this.controller;
+            this.injectCookies(TOOLBOX_URL);
+            this.controller.loadUrl(TOOLBOX_URL);
+          })
+          .onPageBegin(() => {
+            this.injectCookies(TOOLBOX_URL);
+            try {
+              this.controller.runJavaScript(SDK_SHIM);
+            } catch (e) {
+            }
+          })
+          .onProgressChange((ev: OnProgressChangeEvent) => {
+            const newProgress: number = ev.newProgress;
+            this.progress = newProgress;
+            this.showProgress = newProgress < 100;
+          })
+        if (this.showProgress) {
+          Progress({ value: this.progress, total: 100, type: ProgressType.Linear })
+            .width('100%')
+            .height(3)
+            .color(accent())
+            .backgroundColor(hairline())
+        }
       }
+      .width('100%')
+      .layoutWeight(1)
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(paper())
   }
 }

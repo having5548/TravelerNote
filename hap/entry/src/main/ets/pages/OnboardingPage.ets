@@ -1,9 +1,25 @@
 // 首次引导 / 免责声明（对应 OnboardingActivity.kt）：必须手打同意语才能继续；review 模式只读
 import { router } from '@kit.ArkUI';
-import { hilog } from '@kit.PerformanceAnalysisKit';
 import { common } from '@kit.AbilityKit';
 import { SettingsStore } from '../store/SettingsStore';
-import { PageToolbar } from './Ui';
+import { FormCaption, PageShell, PageToolbar, PrimaryButton, SandCard, SectionHead, TextAction } from './Ui';
+import {
+  F_BODY,
+  F_CAPTION,
+  F_FIELD,
+  F_OPTION_TITLE,
+  RADIUS_FIELD,
+  RADIUS_FULL,
+  W_SEMIBOLD,
+  accent,
+  avoidBottom,
+  bodyText,
+  ink,
+  paper,
+  tertiary,
+  well,
+  withAlpha
+} from './Theme';
 
 const AGREE_PHRASE = '我同意上述条款';
 
@@ -51,6 +67,98 @@ struct OnboardingPage {
     (getContext(this) as common.UIAbilityContext).terminateSelf();
   }
 
+  /** 条款卡：正文 16pt、暖灰正文色，行高按 body 1.45 留出呼吸。 */
+  @Builder
+  termsCard() {
+    Text(DISCLAIMER)
+      .fontSize(F_BODY)
+      .lineHeight(23)
+      .fontColor(bodyText())
+      .width('100%')
+  }
+
+  /** 同意语输入区：表单小标题 + 需手打的同意语 + 沙井底输入框。 */
+  @Builder
+  agreeForm() {
+    Column({ space: 10 }) {
+      FormCaption({ text: '请手动输入以下文字以继续（无标点）：' })
+      Text(AGREE_PHRASE)
+        .fontSize(F_OPTION_TITLE)
+        .fontWeight(W_SEMIBOLD)
+        .fontColor(ink())
+        .width('100%')
+      // $$ 双向绑定：输入内容始终与 this.input 同步，避免输入法提交事件丢失
+      TextInput({ placeholder: '在此输入同意语', text: this.input })
+        .width('100%')
+        .height(44)
+        .fontSize(F_FIELD)
+        .fontColor(ink())
+        .placeholderColor(tertiary())
+        .backgroundColor(well())
+        .borderRadius(RADIUS_FIELD)
+        .onChange((v: string) => {
+          this.input = v;
+          this.ok = this.isMatched(v);
+        })
+      if (this.input.length > 0 && !this.ok) {
+        // 紧急提示不引入状态色：钴蓝字 + 钴蓝 10% 底
+        Text('输入不一致，请逐字核对后重新输入')
+          .fontSize(F_CAPTION)
+          .fontColor(accent())
+          .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+          .borderRadius(RADIUS_FULL)
+          .backgroundColor(withAlpha(accent(), '1A'))
+      }
+    }
+    .width('100%')
+  }
+
+  @Builder
+  onboardingContent() {
+    SectionHead({ title: '条款' })
+    SandCard() {
+      this.termsCard();
+    }
+
+    if (!this.review) {
+      SectionHead({ title: '确认' })
+      SandCard() {
+        this.agreeForm();
+      }
+
+      Row({ space: 12 }) {
+        Row() {
+          PrimaryButton({
+            label: '同意并继续',
+            active: this.ok,
+            onTap: () => {
+              this.agree();
+            }
+          })
+        }
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Start)
+
+        Row() {
+          TextAction({
+            label: '不同意并退出',
+            onTap: () => {
+              this.disagree();
+            }
+          })
+        }
+        .height(44)
+        .alignItems(VerticalAlign.Center)
+      }
+      .width('100%')
+      .margin({ top: 14 })
+    }
+
+    Column()
+      .width('100%')
+      .height(avoidBottom())
+  }
+
   build() {
     Column() {
       PageToolbar({
@@ -58,46 +166,16 @@ struct OnboardingPage {
         showBack: this.review,
         onBack: (): void => router.back()
       })
-      Scroll() {
-        Text(DISCLAIMER)
-          .fontSize(14)
-          .lineHeight(22)
-          .padding(14)
-          .width('94%')
-      }
-      .scrollBar(BarState.Auto)
-      .layoutWeight(1)
-      if (!this.review) {
-        Column({ space: 10 }) {
-          Text('请手动输入以下文字以继续（无标点）：').fontSize(14)
-          Text(AGREE_PHRASE).fontSize(14).fontWeight(FontWeight.Medium)
-          // $$ 双向绑定：输入内容始终与 this.input 同步，避免输入法提交事件丢失
-          TextInput({ placeholder: '在此输入同意语', text: this.input })
-            .width('94%')
-            .onChange((v: string) => {
-              this.input = v;
-              this.ok = this.isMatched(v);
-            })
-          if (this.input.length > 0 && !this.ok) {
-            Text('输入不一致，请逐字核对后重新输入').fontSize(13).fontColor(Color.Red)
-          }
-          Row({ space: 12 }) {
-            Button('不同意并退出')
-              .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-              .fontColor(Color.Gray)
-              .onClick(() => this.disagree())
-            Button('同意并继续')
-              .enabled(this.ok)
-              .onClick(() => this.agree())
-          }
+      Column() {
+        PageShell() {
+          this.onboardingContent();
         }
-        .padding({ bottom: 20 })
-        .width('100%')
-      } else {
-        // 只读查看模式：顶部工具栏已带返回箭头
       }
+      .width('100%')
+      .layoutWeight(1)
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(paper())
   }
 }

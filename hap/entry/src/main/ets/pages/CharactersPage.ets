@@ -13,7 +13,31 @@ import {
 } from '../core/Characters';
 import { CookieStore } from '../store/CookieStore';
 import { MiyouApi } from '../core/MiyouApi';
-import { CARD_RADIUS, PageHeading, themeAccent } from './Ui';
+import { PageHeading, PrimaryButton, SandCard, SectionHead, TextAction, avoidBottom } from './Ui';
+import {
+  CARD_PAD,
+  F_BODY,
+  F_CARD_TITLE,
+  F_ROW_SUB,
+  HEAD_RULE_GAP,
+  HEAD_TO_CARD,
+  RADIUS_CARD,
+  RADIUS_FULL,
+  W_BOLD,
+  W_SEMIBOLD,
+  MARGIN,
+  CONTENT_MAX_WIDTH,
+  bodyText,
+  card,
+  ink,
+  isWide,
+  paper,
+  paperScrim,
+  publishWidth,
+  secondary,
+  tertiary,
+  well
+} from './Theme';
 
 /** 数值去掉多余小数（对齐 Android trimNum：四舍五入到 1 位，整数不带 .0）。 */
 function trimNum(v: number): string {
@@ -159,6 +183,7 @@ export struct CharactersPage {
   @Prop @Watch('onActive') active: boolean = false;
   /** 主页背景图状态（Index 发布到 AppStorage）：有图时标题需加深色底衬。 */
   @StorageProp('bg_source') bgSource: number = 0;
+  @StorageProp('is_wide') wide: boolean = false;
   @State loading: boolean = false;
   @State errorText: string = '';
   @State chars: Array<OfficialCharacter> = [];
@@ -276,26 +301,38 @@ export struct CharactersPage {
     }
   }
 
+  /** 角色卡：沙卡 + 圆形头像 + 名称 / 等级元素 / 命座；整卡可点开详情。 */
   @Builder
   charCard(c: OfficialCharacter) {
-    Column({ space: 4 }) {
-      Image(c.image)
-        .width(64)
-        .height(64)
-        .borderRadius(32)
-        .objectFit(ImageFit.Cover)
-        .backgroundColor('#33888888')
-      Text(c.name).fontSize(14).fontWeight(FontWeight.Medium).maxLines(1)
-      Text('Lv.' + c.level + (elementName(c.element).length > 0 ? ' · ' + elementName(c.element) : ''))
-        .fontSize(12).opacity(0.75)
-      Text(c.constellation > 0 ? (c.constellation + '命') : ' ')
-        .fontSize(11).opacity(0.75)
+    Column() {
+      SandCard({ onImage: this.bgSource !== 0 }) {
+        Column({ space: 4 }) {
+          Image(c.image)
+            .width(64)
+            .height(64)
+            .borderRadius(RADIUS_FULL)
+            .objectFit(ImageFit.Cover)
+            .backgroundColor(well())
+          Text(c.name)
+            .fontSize(F_CARD_TITLE)
+            .fontWeight(W_SEMIBOLD)
+            .fontColor(ink())
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text('Lv.' + c.level + (elementName(c.element).length > 0 ? ' · ' + elementName(c.element) : ''))
+            .fontSize(F_ROW_SUB)
+            .fontColor(secondary())
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(c.constellation > 0 ? (c.constellation + '命') : ' ')
+            .fontSize(F_ROW_SUB)
+            .fontColor(tertiary())
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
+      }
     }
     .width('100%')
-    .padding(12)
-    .borderRadius(16)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-    .alignItems(HorizontalAlign.Center)
     .onClick(() => {
       this.openChar(c);
     })
@@ -304,65 +341,119 @@ export struct CharactersPage {
   build() {
     Stack() {
       Column() {
-        PageHeading({
-          title: '我的角色',
-          trailing: this.chars.length > 0 ? ('共 ' + this.chars.length + ' 名角色') : '',
-          onImage: this.bgSource !== 0,
-          widthPct: '94%'
-        })
+        Column() {
+          PageHeading({
+            title: '我的角色',
+            trailing: this.chars.length > 0 ? ('共 ' + this.chars.length + ' 名角色') : '',
+            onImage: this.bgSource !== 0
+          })
+          SectionHead({
+            title: '角色列表',
+            count: this.chars.length > 0 ? (this.chars.length + ' 名') : ''
+          })
 
-        if (this.loading) {
-          Column({ space: 8 }) {
-            LoadingProgress().width(40).height(40)
-            Text('正在获取角色数据…').fontSize(14).opacity(0.8)
-          }.width('100%').margin({ top: 80 })
-        } else if (this.errorText.length > 0) {
-          Column({ space: 10 }) {
-            Text(this.errorText).fontSize(14).opacity(0.9).textAlign(TextAlign.Center)
-            Button('重试').onClick(() => this.load())
-          }.width('90%').margin({ top: 80 })
-        } else if (this.chars.length === 0) {
-          Text('暂无展示角色').fontSize(14).opacity(0.8).margin({ top: 80 })
-        } else {
           Scroll() {
-            Grid() {
-              ForEach(this.chars, (c: OfficialCharacter) => {
-                GridItem() {
-                  this.charCard(c)
+            if (this.loading) {
+              SandCard({ onImage: this.bgSource !== 0 }) {
+                Column({ space: 8 }) {
+                  LoadingProgress()
+                    .width(40)
+                    .height(40)
+                    .color(secondary())
+                  Text('正在获取角色数据…')
+                    .fontSize(F_BODY)
+                    .fontColor(secondary())
                 }
-              }, (c: OfficialCharacter) => c.id.toString())
+                .width('100%')
+                .padding({ top: 40, bottom: 40 })
+              }
+            } else if (this.errorText.length > 0) {
+              SandCard({ onImage: this.bgSource !== 0 }) {
+                Column({ space: 12 }) {
+                  Text(this.errorText)
+                    .fontSize(F_BODY)
+                    .fontColor(bodyText())
+                    .textAlign(TextAlign.Center)
+                    .width('100%')
+                  PrimaryButton({
+                    label: '重试',
+                    onTap: () => {
+                      this.load();
+                    }
+                  })
+                }
+                .width('100%')
+                .padding({ top: 24, bottom: 24 })
+              }
+            } else if (this.chars.length === 0) {
+              SandCard({ onImage: this.bgSource !== 0 }) {
+                Text('暂无展示角色')
+                  .fontSize(F_BODY)
+                  .fontColor(secondary())
+                  .textAlign(TextAlign.Center)
+                  .width('100%')
+                  .padding({ top: 40, bottom: 40 })
+              }
+            } else {
+              Grid() {
+                ForEach(this.chars, (c: OfficialCharacter) => {
+                  GridItem() {
+                    this.charCard(c)
+                  }
+                }, (c: OfficialCharacter) => c.id.toString())
+              }
+              .columnsTemplate(this.wide ? '1fr 1fr 1fr 1fr 1fr' : '1fr 1fr 1fr')
+              .columnsGap(HEAD_RULE_GAP)
+              .rowsGap(HEAD_RULE_GAP)
+              .width('100%')
             }
-            .columnsTemplate('1fr 1fr 1fr')
-            .columnsGap(8)
-            .rowsGap(8)
-            .width('94%')
           }
-          .scrollBar(BarState.Auto)
+          .scrollBar(BarState.Off)
+          .align(Alignment.Top)
           .layoutWeight(1)
+          .width('100%')
         }
+        .width('100%')
+        .constraintSize({ maxWidth: this.wide ? CONTENT_MAX_WIDTH : 99999 })
+        .padding({ left: MARGIN, right: MARGIN, bottom: avoidBottom() })
+        .onAreaChange((_old: Area, area: Area) => {
+          publishWidth(area.width as number);
+        })
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
+      .backgroundColor(this.bgSource !== 0 ? paperScrim() : paper())
 
       // 角色详情浮层：封面点击关闭，内容可长按复制
       if (this.panelVisible) {
-        Column() {
-          Column({ space: 12 }) {
+        Stack({ alignContent: Alignment.Center }) {
+          Column()
+            .width('100%')
+            .height('100%')
+            .backgroundColor(Color.Black)
+            .opacity(0.4)
+
+          Column({ space: HEAD_TO_CARD }) {
             Row() {
-              Text(this.panelTitle).fontSize(18).fontWeight(FontWeight.Bold).layoutWeight(1)
-              Text('关闭')
-                .fontSize(14)
-                .fontColor(themeAccent())
-                .padding({ left: 8, right: 4, top: 4, bottom: 4 })
-                .onClick(() => {
+              Text(this.panelTitle)
+                .fontSize(F_CARD_TITLE)
+                .fontWeight(W_BOLD)
+                .fontColor(ink())
+                .layoutWeight(1)
+              TextAction({
+                label: '关闭',
+                onTap: () => {
                   this.panelVisible = false;
-                })
+                }
+              })
             }
             .width('100%')
 
             Scroll() {
               Text(this.panelBody)
-                .fontSize(14)
+                .fontSize(F_BODY)
+                .fontColor(bodyText())
                 .width('100%')
                 .copyOption(CopyOptions.LocalDevice)
             }
@@ -371,15 +462,14 @@ export struct CharactersPage {
             .align(Alignment.TopStart)
           }
           .width('92%')
+          .constraintSize({ maxWidth: this.wide ? CONTENT_MAX_WIDTH : 99999 })
           .height('74%')
-          .padding(20)
-          .borderRadius(CARD_RADIUS)
-          .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+          .padding(CARD_PAD)
+          .borderRadius(RADIUS_CARD)
+          .backgroundColor(card())
         }
         .width('100%')
         .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor('#66000000')
         .onClick(() => {
           this.panelVisible = false;
         })

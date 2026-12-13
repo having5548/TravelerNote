@@ -3,10 +3,10 @@
 <resources>
 
     <!-- Blue -->
-    <color name="m3_blue_primary">#3352D0</color>
+    <color name="m3_blue_primary">#2E5AD8</color>
     <color name="m3_blue_on_primary">#FFFFFF</color>
-    <color name="m3_blue_primary_container">#E3DFFF</color>
-    <color name="m3_blue_on_primary_container">#003BAE</color>
+    <color name="m3_blue_primary_container">#1A2E5AD8</color>
+    <color name="m3_blue_on_primary_container">#2E5AD8</color>
     <color name="m3_blue_secondary">#5E5C76</color>
     <color name="m3_blue_on_secondary">#FFFFFF</color>
     <color name="m3_blue_secondary_container">#E3DFFE</color>
@@ -15,8 +15,8 @@
     <color name="m3_blue_on_tertiary">#FFFFFF</color>
     <color name="m3_blue_tertiary_container">#FFD9E5</color>
     <color name="m3_blue_on_tertiary_container">#003BAE</color>
-    <color name="m3_blue_surface_tint">#3352D0</color>
-    <color name="m3_blue_inverse_primary">#C5C0FF</color>
+    <color name="m3_blue_surface_tint">#2E5AD8</color>
+    <color name="m3_blue_inverse_primary">#5A80F0</color>
     <color name="m3_blue_surface">#F9F9FF</color>
     <color name="m3_blue_surface_dim">#DAD9E1</color>
     <color name="m3_blue_surface_bright">#F9F9FF</color>
@@ -206,4 +206,6 @@
     <color name="m3_error_container">#FFDAD8</color>
     <color name="m3_on_error_container">#410004</color>
     <color name="m3_scrim">#000000</color>
+
+
 </resources>

@@ -1,66 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 更多页的一行入口：圆形图标 + 标题/说明 + 右侧箭头 -->
+<!-- 更多页的一行入口：28dp 图标槽 + 标题/说明 + 右侧箭头 -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="16dp"
+    android:layout_marginTop="8dp"
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-    app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
-    app:cardElevation="0dp">
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp"
+        app:shapeAppearance="?attr/shapeAppearanceCornerLarge">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="62dp"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="24dp"
-        android:paddingBottom="24dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
         <ImageView
             android:id="@+id/entryIcon"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:background="@drawable/shape_circle_icon_background"
             android:backgroundTint="?attr/colorSurfaceContainerHighest"
             android:contentDescription="@null"
-            android:padding="14dp"
+            android:padding="5dp"
             android:tint="?attr/colorPrimary"
             android:tintMode="src_in" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/entryTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textColor="?attr/colorOnSurface"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                android:textStyle="bold" />
+                android:textSize="17sp" />
 
             <TextView
                 android:id="@+id/entryDesc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+                android:textSize="13.5sp" />
         </LinearLayout>
 
         <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="13dp"
+            android:layout_height="13dp"
+            android:layout_marginStart="12dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_chevron"
-            android:tint="?attr/colorOnSurfaceVariant" />
+            android:tint="?attr/colorTertiary" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

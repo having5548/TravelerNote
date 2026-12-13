@@ -18,7 +18,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.traveler.miyou.R
 import com.traveler.miyou.databinding.ActivitySettingsBinding
@@ -329,12 +328,11 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** 强调色：6 套 M3 色板 + 「跟随壁纸」（仅在系统支持动态取色时出现）。 */
+    /** 强调色：6 套色板。不再提供「跟随壁纸」——动态取色会连表面/文字一起换掉，破坏 linen 中性色。 */
     private fun buildThemeRow() {
-        val selected = settings.themeAccent
-        if (DynamicColors.isDynamicColorAvailable()) {
-            addAccentDot(ThemeHelper.ACCENT_AUTO, selected)
-        }
+        // 老版本存的 ACCENT_AUTO(-1) 现在等价于 Blue(0)，否则一个色点都不会被选中。
+        val stored = settings.themeAccent
+        val selected = if (stored == ThemeHelper.ACCENT_AUTO) 0 else stored
         repeat(SettingsStore.ACCENT_COUNT) { index -> addAccentDot(index, selected) }
     }
 

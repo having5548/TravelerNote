@@ -1,4 +1,4 @@
-import { router, promptAction } from '@kit.ArkUI';
+import { router } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { picker } from '@kit.CoreFileKit';
 import fs from '@ohos.file.fs';
@@ -9,7 +9,37 @@ import { FiveVerdict, PityModel } from '../store/GachaPity';
 import { GachaIcons } from '../store/GachaIcons';
 import { GachaRecord, GachaApi, GachaProgress, GachaAuthKey, GachaFetchResult } from '../core/Gacha';
 import { CookieStore } from '../store/CookieStore';
-import { CARD_PADDING, CARD_RADIUS, PageToolbar, avoidBottom } from './Ui';
+import { Chip, PageShell, PageToolbar, SandCard, SectionHead, TextAction, avoidBottom } from './Ui';
+import {
+  F_ACTION,
+  F_BODY,
+  F_CAPTION,
+  F_CARD_TITLE,
+  F_CHART_LABEL,
+  F_COUNT_PILL,
+  F_OPTION_DESC,
+  F_ROW_LABEL,
+  F_ROW_SUB,
+  F_STAT,
+  MARGIN,
+  ON_ACCENT,
+  RADIUS_BAR,
+  RADIUS_CARD,
+  RADIUS_FIELD,
+  RADIUS_FULL,
+  W_BOLD,
+  W_SEMIBOLD,
+  accent,
+  accentRest,
+  accentSoft,
+  bodyText,
+  card,
+  ink,
+  paper,
+  secondary,
+  tertiary,
+  well
+} from './Theme';
 
 const TAB_STATS: number = 0;
 const TAB_RATIO: number = 1;
@@ -53,34 +83,38 @@ struct StokenDialog {
   build() {
     Column({ space: 16 }) {
       Text($r('app.string.gacha_stoken_paste_title'))
-        .fontSize(18)
-        .fontWeight(FontWeight.Bold)
+        .fontSize(F_CARD_TITLE)
+        .fontWeight(W_BOLD)
+        .fontColor(ink())
         .width('100%')
       TextArea({ text: this.input, placeholder: $r('app.string.gacha_stoken_paste_hint') })
         .height(110)
-        .fontSize(14)
-        .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
-        .borderRadius(10)
+        .fontSize(F_BODY)
+        .fontColor(ink())
+        .placeholderColor(tertiary())
+        .backgroundColor(well())
+        .borderRadius(RADIUS_FIELD)
         .onChange((value: string) => {
           this.input = value;
         })
       Row({ space: 8 }) {
         Text($r('app.string.gacha_dialog_cancel'))
-          .fontSize(15)
-          .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+          .fontSize(F_ACTION)
+          .fontWeight(W_SEMIBOLD)
+          .fontColor(secondary())
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
-          .padding({ top: 10, bottom: 10 })
+          .height(44)
           .onClick(() => {
             this.controller?.close();
           })
         Text($r('app.string.gacha_dialog_ok'))
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.primary'))
+          .fontSize(F_ACTION)
+          .fontWeight(W_SEMIBOLD)
+          .fontColor(accent())
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
-          .padding({ top: 10, bottom: 10 })
+          .height(44)
           .onClick(() => {
             let raw: string = this.input.trim();
             this.controller?.close();
@@ -89,9 +123,9 @@ struct StokenDialog {
       }
       .width('100%')
     }
-    .padding(20)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-    .borderRadius(20)
+    .padding(MARGIN)
+    .backgroundColor(card())
+    .borderRadius(RADIUS_CARD)
   }
 }
 
@@ -384,56 +418,66 @@ struct GachaPage {
     this.status('已清空');
   }
 
+  /* ---------------- 展示 ---------------- */
+
+  /** 统计格：13pt 说明在上，26pt 粗体数值在下（沙井底）。 */
   @Builder
   statCell(title: ResourceStr, value: string) {
     Column() {
       Text(title)
-        .fontSize(11)
-        .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+        .fontSize(F_CAPTION)
+        .fontColor(secondary())
       Text(value)
-        .fontSize(16)
-        .fontWeight(FontWeight.Bold)
+        .fontSize(F_STAT)
+        .fontWeight(W_BOLD)
+        .fontColor(ink())
         .margin({ top: 3 })
     }
     .alignItems(HorizontalAlign.Start)
     .layoutWeight(1)
     .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-    .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
-    .borderRadius(14)
+    .backgroundColor(well())
+    .borderRadius(RADIUS_FIELD)
   }
 
+  /** 计数胶囊：沙井底 + 次要色。 */
   @Builder
   pill(text: string) {
     Text(text)
-      .fontSize(11)
-      .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+      .fontSize(F_COUNT_PILL)
+      .fontWeight(W_SEMIBOLD)
+      .fontColor(secondary())
       .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-      .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
-      .borderRadius(100)
+      .backgroundColor(well())
+      .borderRadius(RADIUS_FULL)
       .margin({ left: 6 })
   }
 
+  /** 标记胶囊：普通 = 沙井底 + 次要色；紧急（保底）= 钴蓝字 + 钴蓝软底，不引入其他状态色。 */
   @Builder
-  badge(text: ResourceStr, color: string, background: string) {
+  badge(text: ResourceStr, urgent: boolean) {
     Text(text)
-      .fontSize(11)
-      .fontColor(color)
-      .backgroundColor(background)
-      .borderRadius(100)
-      .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+      .fontSize(F_CAPTION)
+      .fontWeight(W_SEMIBOLD)
+      .fontColor(urgent ? accent() : secondary())
+      .backgroundColor(urgent ? accentSoft() : well())
+      .borderRadius(RADIUS_FULL)
+      .padding({ left: 8, right: 8, top: 3, bottom: 3 })
       .margin({ left: 6 })
   }
 
+  /** 比例条：5vp 圆角柱，非当前用强调色 22%，底轨沙井色。 */
   @Builder
-  ratioRow(title: ResourceStr, count: number, total: number, color: string) {
+  ratioRow(title: ResourceStr, count: number, total: number) {
     Column() {
       Row() {
         Text(title)
-          .fontSize(14)
+          .fontSize(F_OPTION_DESC)
+          .fontColor(ink())
           .layoutWeight(1)
         Text(pctText(count, total))
-          .fontSize(11)
-          .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+          .fontSize(F_CHART_LABEL)
+          .fontColor(tertiary())
       }
       .width('100%')
 
@@ -442,7 +486,7 @@ struct GachaPage {
           Row()
             .layoutWeight(Math.max(1, count))
             .height(6)
-            .backgroundColor(color)
+            .backgroundColor(accentRest())
         }
         if (total - count > 0) {
           Row()
@@ -453,14 +497,15 @@ struct GachaPage {
       .width('100%')
       .height(6)
       .margin({ top: 6 })
-      .borderRadius(3)
-      .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
+      .borderRadius(RADIUS_BAR)
+      .backgroundColor(well())
       .clip(true)
     }
     .width('100%')
     .margin({ top: 10 })
   }
 
+  /** 五星记录行：头像 + 名称 + 标记胶囊 + 尾部抽数（保底行沙井底）。 */
   @Builder
   fiveRow(five: PoolFive) {
     Row() {
@@ -468,40 +513,42 @@ struct GachaPage {
         Image(this.uiIcon(five.record.name))
           .width(36)
           .height(36)
-          .borderRadius(18)
+          .borderRadius(RADIUS_FULL)
           .objectFit(ImageFit.Cover)
       } else {
         Image($r('app.media.ic_gacha'))
           .width(36)
           .height(36)
-          .fillColor($r('sys.color.ohos_id_color_text_secondary'))
+          .fillColor(secondary())
       }
       Text(five.record.name.length > 0 ? five.record.name
         : (five.record.itemId.length > 0 ? five.record.itemId : '未知物品'))
-        .fontSize(16)
+        .fontSize(F_ROW_LABEL)
+        .fontColor(ink())
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
         .margin({ left: 12 })
       if (five.verdict === FiveVerdict.UP) {
-        this.badge($r('app.string.gacha_five_up'), '#B67A12', '#2EB67A12')
+        this.badge($r('app.string.gacha_five_up'), false)
       }
       if (five.verdict === FiveVerdict.LOST) {
-        this.badge($r('app.string.gacha_five_lost'), '#B0453A', '#2EB0453A')
+        this.badge($r('app.string.gacha_five_lost'), false)
       }
       if (five.hard) {
-        this.badge($r('app.string.gacha_five_hard'), '#2F63B0', '#2E2F63B0')
+        this.badge($r('app.string.gacha_five_hard'), true)
       }
       Text(intPull(five.pity))
-        .fontSize(14)
-        .fontWeight(FontWeight.Bold)
+        .fontSize(F_ROW_LABEL)
+        .fontWeight(W_SEMIBOLD)
+        .fontColor(ink())
         .margin({ left: 8 })
     }
     .width('100%')
     .padding(8)
     .margin({ top: 4 })
-    .borderRadius(14)
-    .backgroundColor(five.hard ? $r('sys.color.ohos_id_color_sub_background') : Color.Transparent)
+    .borderRadius(RADIUS_FIELD)
+    .backgroundColor(five.hard ? well() : Color.Transparent)
   }
 
   @Builder
@@ -526,8 +573,8 @@ struct GachaPage {
 
       if (pool.fiveStars.length > 0) {
         Text('五星记录 · ' + pool.fiveStars.length.toString())
-          .fontSize(11)
-          .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+          .fontSize(F_CAPTION)
+          .fontColor(secondary())
           .width('100%')
           .margin({ top: 14 })
         ForEach(pool.fiveStars.slice(0, 60), (five: PoolFive) => {
@@ -541,12 +588,12 @@ struct GachaPage {
   @Builder
   ratioPane(pool: GachaPool) {
     Column() {
-      this.ratioRow($r('app.string.gacha_ratio_five'), pool.fiveStars.length, pool.total, '#B67A12')
-      this.ratioRow($r('app.string.gacha_ratio_four'), pool.fourCount, pool.total, '#4A90D9')
-      this.ratioRow($r('app.string.gacha_ratio_three'), pool.threeCount, pool.total, '#8C8C8C')
+      this.ratioRow($r('app.string.gacha_ratio_five'), pool.fiveStars.length, pool.total)
+      this.ratioRow($r('app.string.gacha_ratio_four'), pool.fourCount, pool.total)
+      this.ratioRow($r('app.string.gacha_ratio_three'), pool.threeCount, pool.total)
       if (pool.groupType === GachaPools.CHARACTER || pool.groupType === 302) {
-        this.ratioRow($r('app.string.gacha_ratio_up'), pool.upCount, pool.fiveStars.length, '#B67A12')
-        this.ratioRow($r('app.string.gacha_ratio_lost'), pool.lostCount, pool.fiveStars.length, '#B0453A')
+        this.ratioRow($r('app.string.gacha_ratio_up'), pool.upCount, pool.fiveStars.length)
+        this.ratioRow($r('app.string.gacha_ratio_lost'), pool.lostCount, pool.fiveStars.length)
       }
     }
     .width('100%')
@@ -571,92 +618,86 @@ struct GachaPage {
 
       Text('这一段里已经垫了 ' + pool.pity.toString() + ' 抽，下一抽的出金概率 ' +
         (PityModel.rateAt(pool.groupType, pool.pity + 1) * 100).toFixed(1) + '%')
-        .fontSize(11)
-        .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+        .fontSize(F_ROW_SUB)
+        .fontColor(secondary())
         .width('100%')
         .margin({ top: 12 })
     }
     .width('100%')
   }
 
+  /** 视图切换胶囊：选中 = 强调色实心 + 白字。 */
   @Builder
-  tabButton(index: number, tab: number, text: ResourceStr) {
-    Text(text)
-      .fontSize(11)
-      .fontWeight(this.tabOf.length > index && this.tabOf[index] === tab
-        ? FontWeight.Medium : FontWeight.Normal)
-      .textAlign(TextAlign.Center)
-      .layoutWeight(1)
-      .padding({ top: 6, bottom: 6 })
-      .borderRadius(8)
-      .backgroundColor(this.tabOf.length > index && this.tabOf[index] === tab
-        ? $r('sys.color.ohos_id_color_sub_background') : Color.Transparent)
-      .onClick(() => {
+  tabButton(index: number, tab: number, text: string) {
+    Chip({
+      label: text,
+      selected: this.tabOf.length > index && this.tabOf[index] === tab,
+      onTap: () => {
         this.switchTab(index, tab);
-      })
+      }
+    })
   }
 
+  /** 单个卡池分区：规则标题（卡池名 + 抽数胶囊）+ 沙卡（数值 / 标记 / 视图胶囊 / 内容面板）。 */
   @Builder
   poolCard(pool: GachaPool, index: number) {
-    Column() {
+    SectionHead({
+      title: poolTypeName(pool.groupType),
+      count: pool.total.toString() + ' 抽'
+    })
+    SandCard() {
       Row() {
-        Text(poolTypeName(pool.groupType))
-          .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .layoutWeight(1)
+        Text(pool.total.toString())
+          .fontSize(F_STAT)
+          .fontWeight(W_BOLD)
+          .fontColor(ink())
+        Text($r('app.string.gacha_unit_pull'))
+          .fontSize(F_BODY)
+          .fontColor(secondary())
+          .padding({ left: 6, bottom: 3 })
+        Blank()
         ForEach(pool.upFive.slice(0, 3), (name: string) => {
           if (this.uiIcon(name).length > 0) {
             Image(this.uiIcon(name))
               .width(30)
               .height(30)
-              .borderRadius(15)
+              .borderRadius(RADIUS_FULL)
               .objectFit(ImageFit.Cover)
               .margin({ left: 6 })
           } else {
             Image($r('app.media.ic_gacha'))
               .width(30)
               .height(30)
-              .fillColor($r('sys.color.ohos_id_color_text_secondary'))
+              .fillColor(secondary())
               .margin({ left: 6 })
           }
         }, (name: string) => name)
       }
       .width('100%')
+      .alignItems(VerticalAlign.Bottom)
 
-      Row() {
-        Text(pool.total.toString())
-          .fontSize(28)
-          .fontWeight(FontWeight.Bold)
-        Text($r('app.string.gacha_unit_pull'))
-          .fontSize(14)
-          .fontColor($r('sys.color.ohos_id_color_text_secondary'))
-          .padding({ left: 6, bottom: 3 })
-        Blank()
-        if (pool.latest) {
+      if (pool.latest) {
+        Row() {
           this.pill('已垫 ' + pool.pity.toString() + ' 抽')
           this.pill('四星已垫 ' + pool.fourPity.toString())
         }
+        .width('100%')
+        .margin({ top: 10 })
       }
-      .width('100%')
-      .margin({ top: 12 })
-      .alignItems(VerticalAlign.Bottom)
 
       Text(pool.startDate + ' - ' + pool.endDate)
-        .fontSize(11)
-        .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+        .fontSize(F_CAPTION)
+        .fontColor(tertiary())
         .width('100%')
         .margin({ top: 8 })
 
-      Row({ space: 4 }) {
-        this.tabButton(index, TAB_STATS, $r('app.string.gacha_tab_stats'))
-        this.tabButton(index, TAB_RATIO, $r('app.string.gacha_tab_ratio'))
-        this.tabButton(index, TAB_FORECAST, $r('app.string.gacha_tab_forecast'))
+      Row({ space: 8 }) {
+        this.tabButton(index, TAB_STATS, '统计')
+        this.tabButton(index, TAB_RATIO, '比例')
+        this.tabButton(index, TAB_FORECAST, '预测')
       }
       .width('100%')
-      .padding(2)
       .margin({ top: 14 })
-      .borderRadius(10)
-      .border({ width: 1, color: $r('sys.color.ohos_id_color_sub_background') })
 
       Column() {
         if (this.tabOf.length > index && this.tabOf[index] === TAB_RATIO) {
@@ -670,11 +711,6 @@ struct GachaPage {
       .width('100%')
       .margin({ top: 14 })
     }
-    .width('100%')
-    .padding(CARD_PADDING)
-    .borderRadius(CARD_RADIUS)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-    .margin({ top: 12 })
   }
 
   @Builder
@@ -683,14 +719,15 @@ struct GachaPage {
       Image(icon)
         .width(18)
         .height(18)
-        .fillColor($r('sys.color.ohos_id_color_text_secondary'))
+        .fillColor(accent())
       Text(text)
-        .fontSize(13)
+        .fontSize(F_OPTION_DESC)
+        .fontColor(ink())
         .margin({ left: 12 })
     }
     .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-    .borderRadius(12)
+    .backgroundColor(card())
+    .borderRadius(RADIUS_FIELD)
     .onClick(() => {
       this.closeMenu();
       action();
@@ -708,35 +745,35 @@ struct GachaPage {
           }
         })
 
-        Scroll() {
-          Column() {
-            Column() {
-              Text(this.totalText())
-                .fontSize(16)
-                .fontWeight(FontWeight.Bold)
-                .width('100%')
-              Text(this.avgText())
-                .fontSize(12)
-                .width('100%')
-                .margin({ top: 4 })
-              Text($r('app.string.gacha_subtitle'))
-                .fontSize(11)
-                .fontColor($r('sys.color.ohos_id_color_text_secondary'))
-                .width('100%')
-                .margin({ top: 8 })
-              if (this.statusText.length > 0) {
-                Text(this.statusText)
-                  .fontSize(11)
-                  .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+        Column() {
+          PageShell() {
+            SectionHead({ title: '总览' })
+            SandCard() {
+              Column({ space: 6 }) {
+                Text(this.totalText())
+                  .fontSize(F_CARD_TITLE)
+                  .fontWeight(W_BOLD)
+                  .fontColor(ink())
                   .width('100%')
-                  .margin({ top: 12 })
+                Text(this.avgText())
+                  .fontSize(F_BODY)
+                  .fontColor(bodyText())
+                  .width('100%')
+                Text($r('app.string.gacha_subtitle'))
+                  .fontSize(F_CAPTION)
+                  .fontColor(secondary())
+                  .width('100%')
+                if (this.statusText.length > 0) {
+                  Text(this.statusText)
+                    .fontSize(F_ROW_SUB)
+                    .fontColor(secondary())
+                    .width('100%')
+                    .margin({ top: 6 })
+                }
               }
+              .alignItems(HorizontalAlign.Start)
+              .width('100%')
             }
-            .alignItems(HorizontalAlign.Start)
-            .width('100%')
-            .padding(CARD_PADDING)
-            .borderRadius(CARD_RADIUS)
-            .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
 
             ForEach(this.pools, (pool: GachaPool, index: number) => {
               this.poolCard(pool, index)
@@ -744,32 +781,32 @@ struct GachaPage {
               (this.tabOf.length > index ? this.tabOf[index].toString() : '0') + '_' +
               this.renderSeq.toString())
 
-            Text($r('app.string.gacha_btn_clear'))
-              .fontSize(12)
-              .fontColor('#8B5CF6')
-              .padding(8)
-              .margin({ top: 16, bottom: 96 })
-              .onClick(() => {
-                this.clearAll();
+            Row() {
+              TextAction({
+                label: '清空数据',
+                onTap: () => {
+                  this.clearAll();
+                }
               })
+            }
+            .width('100%')
+            .justifyContent(FlexAlign.Center)
+            .margin({ top: 16, bottom: 96 })
           }
-          .width('100%')
-          .padding({ left: 16, right: 16, top: 8 })
         }
-        .layoutWeight(1)
         .width('100%')
-        .scrollBar(BarState.Auto)
-        .align(Alignment.Top)
+        .layoutWeight(1)
       }
       .width('100%')
       .height('100%')
+      .backgroundColor(paper())
 
       if (this.menuAlpha > 0) {
         Column()
           .width('100%')
           .height('100%')
-          .backgroundColor('#33000000')
-          .opacity(this.menuAlpha)
+          .backgroundColor(Color.Black)
+          .opacity(0.2 * this.menuAlpha)
           .onClick(() => {
             this.closeMenu();
           })
@@ -799,12 +836,12 @@ struct GachaPage {
         Image($r('app.media.ic_add'))
           .width(24)
           .height(24)
-          .fillColor('#FFFFFF')
+          .fillColor(ON_ACCENT)
           .rotate({ angle: this.fabRotate })
       }
       .width(56)
       .height(56)
-      .backgroundColor($r('app.color.primary'))
+      .backgroundColor(accent())
       .margin({ right: 16, bottom: 16 + avoidBottom() })
       .enabled(!this.busy)
       .onClick(() => {

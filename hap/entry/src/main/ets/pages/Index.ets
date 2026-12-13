@@ -12,17 +12,37 @@ import { AppBackgroundLayer } from './AppBackground';
 import { SettingsStore } from '../store/SettingsStore';
 import { CaptchaSolver } from '../core/CaptchaSolver';
 import {
-  CARD_PADDING,
-  CARD_RADIUS,
-  CARD_TITLE_SIZE,
-  ON_IMAGE_BAR,
+  CheckMark,
+  InsetHairline,
+  ListRow,
   PageHeading,
-  TITLE_SIZE,
-  avoidBottom,
-  avoidTop,
-  themeAccent,
-  withAlpha
+  PageShell,
+  PrimaryButton,
+  SandCard,
+  SectionHead,
+  TextAction,
+  avoidBottom
 } from './Ui';
+import {
+  F_BODY,
+  F_CAPTION,
+  F_CHART_LABEL,
+  F_ROW_LABEL,
+  F_ROW_SUB,
+  RADIUS_FIELD,
+  W_BOLD,
+  W_REGULAR,
+  W_SEMIBOLD,
+  accent,
+  bodyText,
+  cardOnImage,
+  ink,
+  paper,
+  secondary,
+  tertiary,
+  well,
+  withAlpha
+} from './Theme';
 import { DailyNote, LunaAward, LunaResignInfo, LunaSignResult } from '../core/Models';
 
 /** 洞天宝钱接口只给初始上限 300，升级洞天仙力后真实上限更高（对齐 Android HOME_COIN_BASE_CAP）。 */
@@ -30,14 +50,9 @@ const HOME_COIN_BASE_CAP: number = 300;
 
 /** 实时便签四张卡的固定属性（索引 0..3：树脂 / 宝钱 / 派遣 / 委托）。 */
 const NOTE_TITLES: Array<string> = ['原粹树脂', '洞天宝钱', '探索派遣', '每日委托'];
-const NOTE_TINTS: Array<string> = ['#3D7BFF', '#E8A23A', '#8B5CF6', '#22A06B'];
 
 function noteTitle(idx: number): string {
   return NOTE_TITLES[idx];
-}
-
-function noteTint(idx: number): string {
-  return NOTE_TINTS[idx];
 }
 
 function noteIcon(idx: number): Resource {
@@ -297,7 +312,7 @@ struct Index {
     if (info === null || !info.canResign) {
       const why: string = info === null ? '补签信息暂时查不到'
         : (info.missedDays <= 0 ? '本月没有漏签，不用补' : '今日补签次数已用完');
-      promptAction.showDialog({ title: '补签', message: why, buttons: [{ text: '知道了', color: '#007DFF' }] })
+      promptAction.showDialog({ title: '补签', message: why, buttons: [{ text: '知道了', color: accent() }] })
         .catch(() => {
         });
       return;
@@ -306,7 +321,7 @@ struct Index {
       promptAction.showDialog({
         title: '补签',
         message: '米游币不足：需要 ' + info.coinCost + '，当前 ' + info.coinCount,
-        buttons: [{ text: '知道了', color: '#007DFF' }]
+        buttons: [{ text: '知道了', color: accent() }]
       }).catch(() => {
       });
       return;
@@ -318,7 +333,7 @@ struct Index {
     promptAction.showDialog({
       title: '补签',
       message: message,
-      buttons: [{ text: '取消', color: '#666666' }, { text: '补签', color: '#007DFF' }]
+      buttons: [{ text: '取消', color: secondary() }, { text: '补签', color: accent() }]
     }).then((res) => {
       if (res.index === 1) {
         this.doResignLuna();
@@ -361,7 +376,7 @@ struct Index {
     } else {
       text = '补签失败：' + result.message;
     }
-    promptAction.showDialog({ title: '补签', message: text, buttons: [{ text: '关闭', color: '#007DFF' }] })
+    promptAction.showDialog({ title: '补签', message: text, buttons: [{ text: '关闭', color: accent() }] })
       .catch(() => {
       });
     // 成功要更新漏签天数/日历/米游币，失败也要拿最新状态
@@ -413,32 +428,49 @@ struct Index {
     return null;
   }
 
-  /** 单日签到格子：今天高亮、已签填色、未签留白（对齐 Android CalendarVH 配色）。 */
+  /** 该格是否已签（按本月累计签到天数）。 */
+  isDoneIndex(index: number): boolean {
+    return index + 1 <= this.signedDays;
+  }
+
+  /** 该格是否是今天可领/已领的那一格。 */
+  isTodayIndex(index: number): boolean {
+    return index === (this.signToday ? Math.max(0, this.signedDays - 1) : this.signedDays);
+  }
+
+  /**
+   * 单日签到格子：今天钴蓝软底、已签沙井底、未签透明（无状态色，只有「当前」用钴蓝）。
+   * 注意：@Builder 按值传参不参与差分刷新，所以这里只传固定索引，
+   * 是否已签/是否今天/奖励内容全部在 builder 体内直接读 @State。
+   */
   @Builder
-  calendarCell(day: number, award: LunaAward | null, done: boolean, isToday: boolean) {
-    Column({ space: 1 }) {
-      Text(day.toString())
-        .fontSize(10)
-        .fontColor(isToday ? themeAccent() : (done ? '#99000000' : undefined))
-      if (award !== null && award.icon.length > 0) {
-        Image(award.icon)
+  calendarCell(index: number) {
+    Column({ space: 2 }) {
+      Text((index + 1).toString())
+        .fontSize(F_CHART_LABEL)
+        .fontWeight(this.isTodayIndex(index) ? W_BOLD : W_REGULAR)
+        .fontColor(this.isTodayIndex(index) ? accent()
+          : (this.isDoneIndex(index) ? ink() : tertiary()))
+      if (index < this.calendarAwards.length && this.calendarAwards[index].icon.length > 0) {
+        Image(this.calendarAwards[index].icon)
           .width(24)
           .height(24)
           .objectFit(ImageFit.Contain)
-          .opacity(done || isToday ? 1 : 0.7)
+          .opacity(this.isDoneIndex(index) || this.isTodayIndex(index) ? 1 : 0.55)
       } else {
-        Text('·').fontSize(16).opacity(0.5)
+        Text('·').fontSize(F_BODY).fontColor(tertiary())
       }
-      Text(award !== null && award.cnt > 0 ? ('×' + award.cnt) : ' ')
-        .fontSize(10)
+      Text(index < this.calendarAwards.length && this.calendarAwards[index].cnt > 0
+        ? ('×' + this.calendarAwards[index].cnt) : ' ')
+        .fontSize(F_CHART_LABEL)
+        .fontColor(secondary())
         .maxLines(1)
-        .opacity(0.75)
     }
     .layoutWeight(1)
-    .padding({ top: 4, bottom: 4 })
-    .borderRadius(10)
-    .backgroundColor(isToday ? '#33' + themeAccent().replace('#', '')
-      : (done ? '#22888888' : '#11888888'))
+    .padding({ top: 6, bottom: 6 })
+    .borderRadius(RADIUS_FIELD)
+    .backgroundColor(this.isTodayIndex(index) ? withAlpha(accent(), '1A')
+      : (this.isDoneIndex(index) ? well() : Color.Transparent))
   }
 
   /** 格子行号数组：按奖励天数动态算行数，避免写死。 */
@@ -454,15 +486,13 @@ struct Index {
   /** 本月奖励格子：7 列一行，按签到进度高亮（对齐 Android item_calendar_day + COLUMNS=7）。 */
   @Builder
   calendarGrid() {
-    Column({ space: 4 }) {
+    Column({ space: 6 }) {
       ForEach(this.calendarRows(), (row: number) => {
         if (row * 7 < this.calendarAwards.length) {
-          Row({ space: 4 }) {
+          Row({ space: 6 }) {
             ForEach([0, 1, 2, 3, 4, 5, 6], (col: number) => {
               if (row * 7 + col < this.calendarAwards.length) {
-                this.calendarCell(row * 7 + col + 1, this.calendarAwards[row * 7 + col],
-                  row * 7 + col + 1 <= this.signedDays,
-                  (row * 7 + col) === (this.signToday ? Math.max(0, this.signedDays - 1) : this.signedDays))
+                this.calendarCell(row * 7 + col)
               } else {
                 Row().layoutWeight(1)
               }
@@ -654,323 +684,286 @@ struct Index {
 
 
 
+  /* ---------------- 首页 ---------------- */
+
+  /** 签到卡：游戏签到（后台自动） / 社区签到（只能手动） / 米游币。 */
   @Builder
-  card2(title: string, body1: string, body2: string) {
-    Column({ space: 6 }) {
-      Text(title).fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
+  signCard() {
+    ListRow({
+      icon: $r('app.media.ic_task'),
+      label: '游戏签到',
+      sub: '自动 · ' + this.signText,
+      trailing: this.signToday ? '已签' : '未签',
+      strongTrailing: true,
+      showChevron: false
+    })
+    InsetHairline()
+    ListRow({
+      icon: $r('app.media.ic_news'),
+      label: '社区签到',
+      sub: this.communityText,
+      actionLabel: '手动签到',
+      showChevron: false,
+      onAction: () => {
+        this.signCommunity();
+      }
+    })
+    InsetHairline()
+    ListRow({
+      icon: $r('app.media.ic_coin'),
+      label: '米游币',
+      sub: this.coinText,
+      showChevron: false
+    })
+  }
+
+  /** 实时便签卡：一行一个信息点（图标槽 + 名称/补充 + 数值）。 */
+  @Builder
+  notesCard() {
+    ListRow({
+      icon: noteIcon(0),
+      label: noteTitle(0),
+      sub: this.resinExtra,
+      trailing: this.resinValue,
+      strongTrailing: true,
+      showChevron: false
+    })
+    InsetHairline()
+    ListRow({
+      icon: noteIcon(1),
+      label: noteTitle(1),
+      sub: this.coinExtra,
+      trailing: this.coinValue,
+      strongTrailing: true,
+      showChevron: false
+    })
+    InsetHairline()
+    ListRow({
+      icon: noteIcon(2),
+      label: noteTitle(2),
+      sub: this.expedExtra,
+      trailing: this.expedValue,
+      strongTrailing: true,
+      showChevron: false
+    })
+    InsetHairline()
+    ListRow({
+      icon: noteIcon(3),
+      label: noteTitle(3),
+      sub: '',
+      trailing: this.taskValue,
+      strongTrailing: true,
+      showChevron: false
+    })
+  }
+
+  /** 旅行日历卡：摘要 + 7 列奖励格子 + 说明 + 补签行。 */
+  @Builder
+  calendarCard() {
+    Column({ space: 10 }) {
+      Text(this.calendarSummary)
+        .fontSize(F_BODY)
+        .fontColor(bodyText())
         .width('100%')
-      Text(body1).fontSize(14).opacity(0.85)
-      Text(body2).fontSize(14).opacity(0.85)
-    }
-    .alignItems(HorizontalAlign.Start)
-    .width('100%')
-    .padding(CARD_PADDING)
-    .borderRadius(CARD_RADIUS)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-  }
-
-  @Builder
-  card(title: string, body: string, badge: string) {
-    Column({ space: 6 }) {
-      Row({ space: 8 }) {
-        Text(title).fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
-        if (badge.length > 0) {
-          Text(badge)
-            .fontSize(11)
-            .fontColor(themeAccent())
-            .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-            .borderRadius(10)
-            .border({ width: 1, color: themeAccent() })
-        }
+      if (this.calendarAwards.length > 0) {
+        this.calendarGrid()
+        Text('按本月签到次数依次领取，格子里的图标就是当天奖励')
+          .fontSize(F_CAPTION)
+          .fontColor(secondary())
+          .width('100%')
       }
-      .width('100%')
-      Text(body).fontSize(14).opacity(0.85)
-    }
-    .alignItems(HorizontalAlign.Start)
-    .width('100%')
-    .padding(CARD_PADDING)
-    .borderRadius(CARD_RADIUS)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-  }
-
-  /** 实时便签的一条：圆形色底图标 + 名称 / 数值 / 补充说明（对齐 Android item_note.xml）。
-   *  注意：ArkUI 的 @Builder 按值传参时状态变化不会刷新内容，所以这里只传固定索引，
-   *  名称/数值/说明全部在 builder 体内直接读 @State。 */
-  noteValue(idx: number): string {
-    if (idx === 0) {
-      return this.resinValue;
-    }
-    if (idx === 1) {
-      return this.coinValue;
-    }
-    if (idx === 2) {
-      return this.expedValue;
-    }
-    return this.taskValue;
-  }
-
-  noteExtra(idx: number): string {
-    if (idx === 0) {
-      return this.resinExtra;
-    }
-    if (idx === 1) {
-      return this.coinExtra;
-    }
-    if (idx === 2) {
-      return this.expedExtra;
-    }
-    return '';
-  }
-
-  @Builder
-  noteCard(idx: number) {
-    Row({ space: 16 }) {
-      Stack() {
-        Circle().width(44).height(44).fill(withAlpha(noteTint(idx), '26'))
-        Image(noteIcon(idx)).width(24).height(24).fillColor(noteTint(idx))
-      }
-      Column({ space: 2 }) {
-        Text(noteTitle(idx)).fontSize(13).opacity(0.8)
-        Text(this.noteValue(idx)).fontSize(20).fontWeight(FontWeight.Bold)
-        if (this.noteExtra(idx).length > 0) {
-          Text(this.noteExtra(idx)).fontSize(12).opacity(0.8).maxLines(1)
+      if (this.resignHint.length > 0) {
+        Row({ space: 8 }) {
+          Text(this.resignHint)
+            .fontSize(F_ROW_SUB)
+            .fontColor(secondary())
+            .layoutWeight(1)
+            .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+          TextAction({
+            label: '补签',
+            onTap: () => {
+              this.resignLunaReward();
+            }
+          })
+            .opacity(this.resignEnabled ? 1 : 0.4)
         }
+        .width('100%')
       }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
     }
     .width('100%')
-    .padding(CARD_PADDING)
-    .borderRadius(CARD_RADIUS)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
+  }
+
+  @Builder
+  homeContent() {
+    SectionHead({
+      title: '今日签到',
+      action: this.refreshText,
+      onAction: () => {
+        this.refreshHome();
+      }
+    })
+    SandCard({ onImage: this.bgSource !== 0, padded: false }) {
+      this.signCard();
+    }
+
+    SectionHead({ title: '实时便签' })
+    SandCard({ onImage: this.bgSource !== 0, padded: false }) {
+      this.notesCard();
+    }
+
+    SectionHead({ title: '旅行日历' })
+    SandCard({ onImage: this.bgSource !== 0 }) {
+      this.calendarCard();
+    }
   }
 
   @Builder
   homeTab() {
-    Scroll() {
-      Column({ space: 12 }) {
-        // 游戏签到卡（含「自动」徽章：定时签到由后台调度承担；顶栏已有刷新/签到按钮）
-        Column({ space: 6 }) {
-          Row({ space: 8 }) {
-            Text('游戏签到').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
-            Text('自动')
-              .fontSize(11)
-              .fontColor(themeAccent())
-              .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-              .borderRadius(10)
-              .border({ width: 1, color: themeAccent() })
-            // 刷新小图标按钮（原顶栏「刷新」移入卡片标题行）
-            Text(this.refreshText === '刷新' ? '↻' : '…')
-              .fontSize(18)
-              .width(32)
-              .flexShrink(0)
-              .height(32)
-              .textAlign(TextAlign.Center)
-              .opacity(0.8)
-              .onClick(() => this.refreshHome())
-          }
-          .width('100%')
-          Text(this.signText).fontSize(14).opacity(0.85)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .width('100%')
-        .padding(CARD_PADDING)
-        .borderRadius(CARD_RADIUS)
-        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-
-        // 社区签到行：只展示状态 + 手动签到按钮（绝不自动调用）
-        Row({ space: 8 }) {
-          Text('社区签到').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
-          Text(this.communityText)
-            .fontSize(13)
-            .opacity(0.7)
-            .layoutWeight(1)
-            .textAlign(TextAlign.End)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .margin({ left: 8, right: 8 })
-          Button('手动签到').fontSize(12).height(32).onClick(() => this.signCommunity())
-        }
-        .width('100%')
-        .padding(CARD_PADDING)
-        .borderRadius(CARD_RADIUS)
-        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-
-        // 米游币行
-        Column({ space: 6 }) {
-          Text('米游币').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
-          Text(this.coinText).fontSize(14).opacity(0.85)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .width('100%')
-        .padding(CARD_PADDING)
-        .borderRadius(CARD_RADIUS)
-        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-        // 实时便签：一行一个信息点（对齐 Android item_note.xml 的一卡一条排版）
-        Text('实时便签').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
-        this.noteCard(0)
-        this.noteCard(1)
-        this.noteCard(2)
-        this.noteCard(3)
-        // 旅行日历（对齐 Android item_calendar.xml：标题 + 摘要 + 7 列格子 + 说明 + 补签行）
-        Column({ space: 6 }) {
-          Row({ space: 8 }) {
-            Image($r('app.media.ic_calendar'))
-              .width(22)
-              .height(22)
-              .fillColor(themeAccent())
-            Text('旅行日历').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold)
-          }
-          .width('100%')
-
-          Text(this.calendarSummary).fontSize(12).opacity(0.75)
-            .width('100%').textAlign(TextAlign.Start)
-
-          if (this.calendarAwards.length > 0) {
-            this.calendarGrid()
-            Text('按本月签到次数依次领取，格子里的图标就是当天奖励')
-              .fontSize(10)
-              .opacity(0.75)
-              .width('100%')
-          }
-
-          if (this.resignHint.length > 0) {
-            Row({ space: 8 }) {
-              Text(this.resignHint).fontSize(11).opacity(0.7).layoutWeight(1)
-                .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Button('补签')
-                .fontSize(12)
-                .height(30)
-                .padding({ left: 16, right: 16 })
-                .enabled(this.resignEnabled)
-                .opacity(this.resignEnabled ? 1 : 0.4)
-                .onClick(() => this.resignLunaReward())
-            }
-            .width('100%')
-            .margin({ top: 4 })
-          }
-        }
-        .alignItems(HorizontalAlign.Start)
-        .width('100%')
-        .padding(CARD_PADDING)
-        .borderRadius(CARD_RADIUS)
-        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-      }
-      .width('92%')
-      .constraintSize({ minHeight: '100%' })
+    PageShell({ onImage: this.bgSource !== 0 }) {
+      this.homeHeading();
+      this.homeContent();
     }
-    .scrollBar(BarState.Auto)
-    .width('100%')
-    .layoutWeight(1)
   }
 
   @Builder
-  menuRow(label: string, onTap: () => void) {
-    Row() {
-      Text(label).fontSize(CARD_TITLE_SIZE).layoutWeight(1)
-      Text('›').fontSize(18).opacity(0.7)
+  homeHeading() {
+    PageHeading({ title: '旅行者便签', onImage: this.bgSource !== 0 })
+  }
+
+  /* ---------------- 更多 ---------------- */
+
+  /** 账号卡：当前账号 + 已有账号（点行切换，当前行钴蓝勾）+ 添加/退出。 */
+  @Builder
+  accountCard() {
+    Column({ space: 10 }) {
+      Text(this.activeSummary())
+        .fontSize(F_BODY)
+        .fontColor(bodyText())
+        .width('100%')
+
+      ForEach(this.accountIds, (id: string) => {
+        Row({ space: 12 }) {
+          Text(this.accountLabel(id))
+            .fontSize(F_ROW_LABEL)
+            .fontColor(ink())
+            .layoutWeight(1)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          CheckMark({ checked: id === this.activeId })
+        }
+        .width('100%')
+        .height(50)
+        .padding({ left: 12, right: 12 })
+        .borderRadius(RADIUS_FIELD)
+        .backgroundColor(id === this.activeId ? withAlpha(accent(), '1A') : well())
+        .onClick(() => {
+          if (id !== this.activeId) {
+            this.switchAccount(id);
+          }
+        })
+      }, (id: string) => id + (id === this.activeId ? '_on' : '_off'))
+
+      Row({ space: 12 }) {
+        Row() {
+          PrimaryButton({
+            label: '添加账号',
+            onTap: () => {
+              this.openPage('login');
+            }
+          })
+        }
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Start)
+
+        TextAction({
+          label: '退出登录',
+          onTap: () => {
+            this.logout();
+          }
+        })
+      }
+      .width('100%')
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 14, bottom: 14 })
-    .onClick(() => onTap())
+  }
+
+  @Builder
+  menuCard() {
+    ListRow({
+      icon: $r('app.media.ic_gacha'),
+      label: '祈愿分析',
+      sub: '按卡池查看抽卡记录与保底',
+      onTap: () => {
+        this.openPage('gacha');
+      }
+    })
+    InsetHairline()
+    ListRow({
+      icon: $r('app.media.ic_settings'),
+      label: '设置',
+      sub: '主题、背景与账号',
+      onTap: () => {
+        this.openPage('settings');
+      }
+    })
+    InsetHairline()
+    ListRow({
+      icon: $r('app.media.ic_info'),
+      label: '免责声明',
+      sub: '查看条款',
+      onTap: () => {
+        this.openPage('review');
+      }
+    })
+  }
+
+  @Builder
+  moreContent() {
+    SectionHead({
+      title: '账号',
+      action: this.refreshingText,
+      onAction: () => {
+        this.refreshCredentials();
+      }
+    })
+    SandCard({ onImage: this.bgSource !== 0 }) {
+      this.accountCard();
+    }
+
+    SectionHead({ title: '菜单' })
+    SandCard({ onImage: this.bgSource !== 0, padded: false }) {
+      this.menuCard();
+    }
   }
 
   @Builder
   moreTab() {
-    Scroll() {
-      Column({ space: 12 }) {
-        PageHeading({ title: '更多', onImage: this.bgSource !== 0 })
-        // 账号管理卡（原设置内的账户面板 + 登录/添加账号合并，双栏）
-        Column({ space: 10 }) {
-          Row() {
-            Text('账号管理').fontSize(CARD_TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
-            Text(this.refreshingText).fontSize(13).fontColor(themeAccent())
-              .padding({ left: 8, right: 8 })
-              .onClick(() => this.refreshCredentials())
-          }
-          .width('100%')
-          Text(this.activeSummary())
-            .fontSize(13).opacity(0.85).width('100%')
-          // 双栏：左半已有账号，右半新增登录
-          Row({ space: 10 }) {
-            Column({ space: 8 }) {
-              ForEach(this.accountIds, (id: string) => {
-                Row({ space: 6 }) {
-                  Text((id === this.activeId ? '✓ ' : '') + this.accountLabel(id))
-                    .fontSize(13)
-                    .layoutWeight(1)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  Text(id === this.activeId ? '当前' : '切换')
-                    .fontSize(12)
-                    .opacity(0.85)
-                    .fontColor(id === this.activeId ? themeAccent() : undefined)
-                    .flexShrink(0)
-                    .onClick(() => {
-                      if (id !== this.activeId) {
-                        this.switchAccount(id);
-                      }
-                    })
-                }
-                .width('100%')
-                .padding({ left: 10, right: 10, top: 9, bottom: 9 })
-                .borderRadius(10)
-                .backgroundColor(id === this.activeId ? withAlpha(themeAccent(), '26') : '#0D888888')
-              }, (id: string) => id + (id === this.activeId ? '_on' : '_off'))
-            }
-            .alignItems(HorizontalAlign.Start)
-            .layoutWeight(1)
-
-            Column({ space: 8 }) {
-              Button('添加账号').fontSize(13).width('100%')
-                .onClick(() => this.openPage('login'))
-              Button('退出登录').fontSize(13).width('100%')
-                .backgroundColor(Color.Transparent)
-                .fontColor('#B3261E')
-                .border({ width: 1, color: '#40B3261E' })
-                .onClick(() => this.logout())
-            }
-            .width('38%')
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Top)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .width('100%')
-        .padding(CARD_PADDING)
-        .borderRadius(CARD_RADIUS)
-        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-
-        // 菜单卡
-        Column() {
-          this.menuRow('祈愿分析', (): void => this.openPage('gacha'))
-          this.menuRow('设置', (): void => this.openPage('settings'))
-          this.menuRow('免责声明（查看）', (): void => this.openPage('review'))
-        }
-        .width('100%')
-        .padding(8)
-        .borderRadius(CARD_RADIUS)
-        .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-      }
-      .padding({ left: 16, right: 16 })
-      .constraintSize({ minHeight: '100%' })
+    PageShell({ onImage: this.bgSource !== 0 }) {
+      this.moreHeading();
+      this.moreContent();
     }
-    .scrollBar(BarState.Auto)
-    .width('100%')
-    .layoutWeight(1)
   }
 
   @Builder
+  moreHeading() {
+    PageHeading({ title: '更多', onImage: this.bgSource !== 0 })
+  }
+
+  /* ---------------- 底栏 ---------------- */
+
+  @Builder
   tabItem(icon: Resource, label: string, idx: number) {
-    Column({ space: 2 }) {
+    Column({ space: 3 }) {
       Image(icon).width(24).height(24)
-        .fillColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : '#E6FFFFFF') : (this.currentIndex === idx ? themeAccent() : $r('sys.color.ohos_id_color_text_secondary')))
-      Text(label).fontSize(11)
-        .fontColor(this.bgSource !== 0 ? (this.currentIndex === idx ? '#FF8AB4F8' : '#E6FFFFFF') : (this.currentIndex === idx ? themeAccent() : $r('sys.color.ohos_id_color_text_secondary')))
+        .fillColor(this.currentIndex === idx ? accent() : secondary())
+      Text(label)
+        .fontSize(F_CAPTION)
+        .fontWeight(this.currentIndex === idx ? W_SEMIBOLD : W_REGULAR)
+        .fontColor(this.currentIndex === idx ? accent() : secondary())
     }
     .width('100%')
-    .padding({ top: 6, bottom: 6 + avoidBottom() })
+    .padding({ top: 8, bottom: 8 + avoidBottom() })
   }
 
   build() {
@@ -979,42 +972,29 @@ struct Index {
       AppBackgroundLayer({ source: this.bgSource })
 
       Column() {
-        Row({ space: 12 }) {
-          Text('旅行者便签')
-            .fontSize(TITLE_SIZE)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.bgSource === 0 ? undefined : Color.White)
-            .shadow(this.bgSource === 0 ? undefined : { radius: 4, color: '#80000000', offsetX: 0, offsetY: 1 })
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .padding({ left: 16, right: 16, top: 12 + avoidTop(), bottom: 4 })
-        .backgroundColor(this.bgSource === 0 ? $r('sys.color.ohos_id_color_sub_background') : ON_IMAGE_BAR)
-
         Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
           TabContent() {
             this.homeTab()
           }
-                    .tabBar(this.tabItem($r('app.media.ic_home'), '首页', 0))
+            .tabBar(this.tabItem($r('app.media.ic_home'), '首页', 0))
           TabContent() {
             CharactersPage({ active: this.currentIndex === 1 })
           }
-                    .tabBar(this.tabItem($r('app.media.ic_characters'), '我的角色', 1))
+            .tabBar(this.tabItem($r('app.media.ic_characters'), '我的角色', 1))
           TabContent() {
             NewsPage({ active: this.currentIndex === 2 })
           }
-                    .tabBar(this.tabItem($r('app.media.ic_news'), '游戏资讯', 2))
+            .tabBar(this.tabItem($r('app.media.ic_news'), '游戏资讯', 2))
           TabContent() {
             this.moreTab()
           }
-                    .tabBar(this.tabItem($r('app.media.ic_more'), '更多', 3))
+            .tabBar(this.tabItem($r('app.media.ic_more'), '更多', 3))
         }
         .onChange((index: number) => {
           this.currentIndex = index;
         })
-        .barBackgroundColor(this.bgSource === 0 ? $r('sys.color.ohos_id_color_sub_background') : '#E6101014')
+        .barBackgroundColor(this.bgSource !== 0 ? cardOnImage() : paper())
         .layoutWeight(1)
-        // 底栏铺满到屏幕底，导航条避让放在 tabItem 内容里
       }
       .width('100%')
       .height('100%')

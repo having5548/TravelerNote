@@ -1,7 +1,8 @@
 // 极验验证码承载页（对应 CaptchaActivity.kt）：Web 内嵌 geetest，结果回传 AppStorage
 import { router } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
-import { PAGE_PADDING, TITLE_SIZE, BackButton, avoidTop } from './Ui';
+import { PageToolbar } from './Ui';
+import { F_CAPTION, MARGIN, avoidBottom, paper, secondary } from './Theme';
 
 interface CaptchaParams {
   gt?: string;
@@ -86,12 +87,17 @@ struct CaptchaPage {
 
   build() {
     Column() {
-      Row({ space: 8 }) {
-        BackButton({ onBack: (): void => this.finishWith('') })
-        Text('人机验证').fontSize(TITLE_SIZE).fontWeight(FontWeight.Bold).layoutWeight(1)
-      }
-      .width('100%')
-      .padding({ left: 4, right: PAGE_PADDING, top: 8 + avoidTop(), bottom: 8 })
+      // 顶部工具栏保持原位置与语义：左上角返回 = 放弃验证（回传空 validate）
+      PageToolbar({
+        title: '人机验证',
+        onBack: (): void => this.finishWith('')
+      })
+      Text('完成验证后自动返回；点左上角箭头可放弃')
+        .fontSize(F_CAPTION)
+        .fontColor(secondary())
+        .width('100%')
+        .padding({ left: MARGIN, right: MARGIN, bottom: 8 })
+
       Web({ src: 'about:blank', controller: this.controller })
         .javaScriptAccess(true)
         .domStorageAccess(true)
@@ -106,8 +112,13 @@ struct CaptchaPage {
           this.controller.loadData(this.html, 'text/html', 'UTF-8', 'https://www.miyoushe.com/');
         })
         .layoutWeight(1)
+
+      Column()
+        .width('100%')
+        .height(avoidBottom())
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(paper())
   }
 }

@@ -1,12 +1,13 @@
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window, display } from '@kit.ArkUI';
-import { ConfigurationConstant } from '@kit.AbilityKit';
+import { ConfigurationConstant, Configuration } from '@kit.AbilityKit';
 import { CookieStore } from '../store/CookieStore';
 import { AccountStore } from '../store/AccountStore';
 import { SettingsStore } from '../store/SettingsStore';
 import { GachaStore } from '../store/GachaStore';
 import { BackgroundEngine } from '../store/BackgroundEngine';
+import { publishDark } from '../pages/Theme';
 
 const TAG = 'TravelerNote';
 
@@ -28,6 +29,9 @@ export default class EntryAbility extends UIAbility {
       if (s !== null) {
         AppStorage.setOrCreate('theme_accent', s.getThemeAccent());
       }
+      // 明暗态发布给 UI 层（主题强调色与资源限定词共用）
+      const night0: number = s === null ? 0 : s.getNightMode();
+      publishDark(night0, this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
     } catch (e) {
     }
   }
@@ -49,6 +53,7 @@ export default class EntryAbility extends UIAbility {
       } else {
         ctx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
       }
+      publishDark(night, this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
     } catch (e) {
       hilog.error(0x0000, TAG, 'restore appearance failed: ' + JSON.stringify(e));
     }
@@ -75,6 +80,15 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageDestroy(): void {
+  }
+
+  onConfigurationUpdate(newConfig: Configuration): void {
+    try {
+      const s = SettingsStore.shared();
+      const night: number = s === null ? 0 : s.getNightMode();
+      publishDark(night, newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
+    } catch (e) {
+    }
   }
 
   onForeground(): void {

@@ -4,6 +4,7 @@
     android:layout_height="wrap_content"
     android:background="@drawable/calendar_cell_bg"
     android:gravity="center_horizontal"
+    android:minHeight="44dp"
     android:orientation="vertical"
     android:paddingTop="4dp"
     android:paddingBottom="4dp">
@@ -13,7 +14,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textColor="?attr/colorOnSurfaceVariant"
-        android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
+        android:textSize="13sp" />
 
     <ImageView
         android:id="@+id/dayIcon"
@@ -29,5 +30,5 @@
         android:layout_marginTop="1dp"
         android:maxLines="1"
         android:textColor="?attr/colorOnSurfaceVariant"
-        android:textAppearance="@style/TextAppearance.Material3.LabelSmall" />
+        android:textSize="13sp" />
 </LinearLayout>

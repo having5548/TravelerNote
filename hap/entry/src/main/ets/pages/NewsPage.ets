@@ -4,7 +4,29 @@ import { NewsAct, NewsCardPool, PoolItem, fetchActCalendar } from '../core/ActCa
 import { CookieStore } from '../store/CookieStore';
 import { noticeHtmlBuild } from './NoticeHtml';
 import { webview } from '@kit.ArkWeb';
-import { PageHeading, themeAccent } from './Ui';
+import { Chip, ListRow, PageHeading, PageShell, PrimaryButton, SandCard, SectionHead, TextAction } from './Ui';
+import {
+  CARD_PAD,
+  F_BODY,
+  F_CAPTION,
+  F_CARD_TITLE,
+  F_ROW_LABEL,
+  F_ROW_SUB,
+  MARGIN,
+  RADIUS_BAR,
+  RADIUS_FULL,
+  SECTION_GAP,
+  W_SEMIBOLD,
+  accent,
+  accentSoft,
+  avoidTop,
+  bodyText,
+  hairline,
+  ink,
+  paper,
+  secondary,
+  well
+} from './Theme';
 
 /** 资讯分类：0 游戏公告 / 1 游戏进行活动 / 2 当前进行卡池 / 3 千星奇域活动 / 4 其他。 */
 const FILTER_LABELS: Array<string> = ['游戏公告', '游戏进行活动', '当前进行卡池', '千星奇域活动', '其他'];
@@ -192,86 +214,147 @@ export struct NewsPage {
     }
   }
 
+  /** 分类胶囊：只传固定索引，选中态在 builder 体内读 @State filter。 */
   @Builder
   chip(label: string, index: number) {
-    Text(label)
-      .fontSize(13)
-      .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-      .borderRadius(16)
-      .backgroundColor(this.filter === index ? themeAccent() : $r('sys.color.ohos_id_color_card_bg'))
-      .fontColor(this.filter === index ? Color.White : undefined)
-      .onClick(() => {
-        this.filter = index;
+    Row() {
+      Chip({
+        label: label,
+        selected: this.filter === index,
+        onTap: () => {
+          this.filter = index;
+        }
       })
+    }
+    .height(44)
+    .alignItems(VerticalAlign.Center)
+    // 胶囊本体 32pt，外层行把热区补到 44pt；两处回调写入同一个值，行为不变
+    .onClick(() => {
+      this.filter = index;
+    })
   }
 
+  /** 公告行：标题 + 活动时间 + 标签 + 「查看详情」文字动作（只有该动作可点）。 */
   @Builder
   noticeCard(n: NewsNotice) {
-    Column({ space: 6 }) {
-      Text(n.title).fontSize(15).fontWeight(FontWeight.Medium).width('100%')
-      if (this.isActivityNotice(n)) {
-        Text('活动时间：' + this.fmtTime(n.startMs) + ' ~ ' + this.fmtTime(n.endMs))
-          .fontSize(12).opacity(0.8).width('100%')
+    ListRow({
+      label: n.title,
+      sub: this.isActivityNotice(n)
+        ? ('活动时间：' + this.fmtTime(n.startMs) + ' ~ ' + this.fmtTime(n.endMs)) : '',
+      trailing: n.tagLabel.length > 0 ? n.tagLabel : n.typeLabel,
+      compact: !this.isActivityNotice(n),
+      showChevron: false,
+      actionLabel: '查看详情',
+      onAction: () => {
+        this.openDetail(n);
       }
-      Row() {
-        Text(n.tagLabel.length > 0 ? n.tagLabel : n.typeLabel).fontSize(11).opacity(0.8).layoutWeight(1)
-        Text('查看详情').fontSize(12).fontColor(themeAccent()).onClick(() => this.openDetail(n))
-      }
-      .width('100%')
-    }
-    .alignItems(HorizontalAlign.Start)
-    .width('100%')
-    .padding(12)
-    .borderRadius(12)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-    .margin({ bottom: 8 })
+    })
   }
 
+  /** 活动卡：沙卡容器。 */
   @Builder
   actCard(a: NewsAct) {
+    Column() {
+      SandCard({ onImage: this.bgSource !== 0 }) {
+        this.actBody(a);
+      }
+    }
+    .width('100%')
+    .margin({ bottom: 12 })
+  }
+
+  @Builder
+  actBody(a: NewsAct) {
     Column({ space: 6 }) {
-      Row() {
-        Text(a.name).fontSize(15).fontWeight(FontWeight.Medium).layoutWeight(1)
-        Text(this.phaseLabel(a.startMs, a.endMs)).fontSize(12).fontColor(themeAccent())
+      Row({ space: 8 }) {
+        Text(a.name)
+          .fontSize(F_ROW_LABEL)
+          .fontColor(ink())
+          .layoutWeight(1)
+        Text(this.phaseLabel(a.startMs, a.endMs))
+          .fontSize(F_CAPTION)
+          .fontWeight(W_SEMIBOLD)
+          .fontColor(this.phaseLabel(a.startMs, a.endMs) === '进行中' ? accent() : secondary())
+          .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+          .borderRadius(RADIUS_FULL)
+          .backgroundColor(this.phaseLabel(a.startMs, a.endMs) === '进行中' ? accentSoft() : well())
       }
       .width('100%')
+
       Text('活动时间：' + this.fmtShort(a.startMs) + ' ~ ' + this.fmtShort(a.endMs))
-        .fontSize(12).opacity(0.7).width('100%')
+        .fontSize(F_ROW_SUB)
+        .fontColor(secondary())
+        .width('100%')
       if (a.countdownSeconds > 0) {
-        Text(this.countdownText(a.countdownSeconds)).fontSize(12).opacity(0.7).width('100%')
+        Text(this.countdownText(a.countdownSeconds))
+          .fontSize(F_ROW_SUB)
+          .fontColor(secondary())
+          .width('100%')
       }
       if (a.rewards.length > 0) {
-        Text('奖励：' + a.rewards.join('、')).fontSize(12).opacity(0.7).width('100%')
+        Text('奖励：' + a.rewards.join('、'))
+          .fontSize(F_ROW_SUB)
+          .fontColor(secondary())
+          .width('100%')
       }
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .padding(12)
-    .borderRadius(12)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-    .margin({ bottom: 8 })
+  }
+
+  /** 卡池卡：沙卡容器。 */
+  @Builder
+  poolCard(p: NewsCardPool) {
+    Column() {
+      SandCard({ onImage: this.bgSource !== 0 }) {
+        this.poolBody(p);
+      }
+    }
+    .width('100%')
+    .margin({ bottom: 12 })
   }
 
   @Builder
-  poolCard(p: NewsCardPool) {
+  poolBody(p: NewsCardPool) {
     Column({ space: 6 }) {
-      Row() {
+      Row({ space: 8 }) {
         Text(p.versionName.length > 0 ? (p.versionName + ' · ' + p.poolName) : p.poolName)
-          .fontSize(15).fontWeight(FontWeight.Medium).layoutWeight(1)
-        Text(p.poolStatus === 1 ? '未开始' : '进行中').fontSize(12).fontColor(themeAccent())
+          .fontSize(F_ROW_LABEL)
+          .fontColor(ink())
+          .layoutWeight(1)
+        Text(p.poolStatus === 1 ? '未开始' : '进行中')
+          .fontSize(F_CAPTION)
+          .fontWeight(W_SEMIBOLD)
+          .fontColor(p.poolStatus === 1 ? secondary() : accent())
+          .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+          .borderRadius(RADIUS_FULL)
+          .backgroundColor(p.poolStatus === 1 ? well() : accentSoft())
       }
       .width('100%')
+
       Text('卡池类型：' + this.poolTypeLabel(p.poolType) + ' · ' + this.fmtShort(p.startMs) + ' ~ ' + this.fmtShort(p.endMs))
-        .fontSize(12).opacity(0.7).width('100%')
+        .fontSize(F_ROW_SUB)
+        .fontColor(secondary())
+        .width('100%')
       if (p.countdownSeconds > 0) {
-        Text(this.countdownText(p.countdownSeconds)).fontSize(12).opacity(0.7).width('100%')
+        Text(this.countdownText(p.countdownSeconds))
+          .fontSize(F_ROW_SUB)
+          .fontColor(secondary())
+          .width('100%')
       }
       ForEach(p.items, (it: PoolItem) => {
         Row({ space: 8 }) {
           if (it.icon.length > 0) {
-            Image(it.icon).width(36).height(36).borderRadius(6).objectFit(ImageFit.Cover)
+            Image(it.icon)
+              .width(36)
+              .height(36)
+              .borderRadius(RADIUS_BAR)
+              .objectFit(ImageFit.Cover)
           }
-          Text(it.name).fontSize(13).layoutWeight(1)
+          Text(it.name)
+            .fontSize(F_ROW_SUB)
+            .fontColor(bodyText())
+            .layoutWeight(1)
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
@@ -279,10 +362,6 @@ export struct NewsPage {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .padding(12)
-    .borderRadius(12)
-    .backgroundColor($r('sys.color.ohos_id_color_card_bg'))
-    .margin({ bottom: 8 })
   }
 
   poolTypeLabel(t: number): string {
@@ -299,103 +378,147 @@ export struct NewsPage {
   }
 
   @Builder
-  sectionHeader(label: string, count: number) {
-    Text(label + ' ' + count).fontSize(16).fontWeight(FontWeight.Bold)
-      .margin({ top: 4, bottom: 8 })
-  }
-
-  @Builder
   body() {
     if (this.loading) {
       Column({ space: 8 }) {
-        LoadingProgress().width(36).height(36)
-        Text('正在获取公告…').fontSize(14).opacity(0.8)
-      }.width('100%').margin({ top: 60 })
+        LoadingProgress()
+          .width(36)
+          .height(36)
+          .color(secondary())
+        Text('正在获取公告…')
+          .fontSize(F_BODY)
+          .fontColor(secondary())
+      }
+      .width('100%')
+      .margin({ top: 60 })
     } else if (this.errorText.length > 0 && this.groups.length === 0) {
       Column({ space: 10 }) {
-        Text(this.errorText).fontSize(14).opacity(0.9).textAlign(TextAlign.Center)
-        Button('重试').onClick(() => this.load())
-      }.width('90%').margin({ top: 60 })
+        Text(this.errorText)
+          .fontSize(F_BODY)
+          .fontColor(bodyText())
+          .textAlign(TextAlign.Center)
+        PrimaryButton({
+          label: '重试',
+          onTap: () => {
+            this.load();
+          }
+        })
+      }
+      .width('100%')
+      .margin({ top: 60 })
     } else if (this.filter === 1) {
-      Column({ space: 0 }) {
-        this.sectionHeader('游戏进行活动', this.activeActs().length)
-        if (this.activeActs().length === 0) {
-          Text('暂无进行中的活动').fontSize(13).opacity(0.8).margin({ top: 30 })
-        } else {
-          ForEach(this.activeActs(), (a: NewsAct) => {
-            this.actCard(a)
-          }, (a: NewsAct) => a.id.toString())
-        }
+      SectionHead({ title: '游戏进行活动', count: this.activeActs().length.toString() })
+      if (this.activeActs().length === 0) {
+        Text('暂无进行中的活动')
+          .fontSize(F_ROW_SUB)
+          .fontColor(secondary())
+          .width('100%')
+          .margin({ top: SECTION_GAP })
+      } else {
+        ForEach(this.activeActs(), (a: NewsAct) => {
+          this.actCard(a)
+        }, (a: NewsAct) => a.id.toString())
       }
-      .width('94%')
-      .alignItems(HorizontalAlign.Start)
     } else if (this.filter === 2) {
-      Column({ space: 0 }) {
-        this.sectionHeader('当前进行卡池', this.activePools().length)
-        if (this.activePools().length === 0) {
-          Text('暂无进行中的卡池').fontSize(13).opacity(0.8).margin({ top: 30 })
-        } else {
-          ForEach(this.activePools(), (pl: NewsCardPool) => {
-            this.poolCard(pl)
-          }, (pl: NewsCardPool) => pl.poolId.toString())
-        }
+      SectionHead({ title: '当前进行卡池', count: this.activePools().length.toString() })
+      if (this.activePools().length === 0) {
+        Text('暂无进行中的卡池')
+          .fontSize(F_ROW_SUB)
+          .fontColor(secondary())
+          .width('100%')
+          .margin({ top: SECTION_GAP })
+      } else {
+        ForEach(this.activePools(), (pl: NewsCardPool) => {
+          this.poolCard(pl)
+        }, (pl: NewsCardPool) => pl.poolId.toString())
       }
-      .width('94%')
-      .alignItems(HorizontalAlign.Start)
     } else {
       if (this.filter === 0) {
         ForEach(this.groups, (g: AnnouncementGroup) => {
-          Column({ space: 0 }) {
-            this.sectionHeader(g.typeLabel.length > 0 ? g.typeLabel : '公告', g.notices.length)
-            ForEach(g.notices, (n: NewsNotice) => {
-              this.noticeCard(n)
-            }, (n: NewsNotice) => n.annId.toString())
+          Column() {
+            SectionHead({
+              title: g.typeLabel.length > 0 ? g.typeLabel : '公告',
+              count: g.notices.length.toString()
+            })
+            SandCard({ onImage: this.bgSource !== 0, padded: false }) {
+              ForEach(g.notices, (n: NewsNotice, idx: number) => {
+                Column() {
+                  if (idx > 0) {
+                    Divider()
+                      .strokeWidth(1)
+                      .color(hairline())
+                      .margin({ left: CARD_PAD, right: CARD_PAD })
+                  }
+                  this.noticeCard(n)
+                }
+                .width('100%')
+              }, (n: NewsNotice) => n.annId.toString())
+            }
           }
-          .width('94%')
+          .width('100%')
         }, (g: AnnouncementGroup) => g.typeId.toString())
       } else {
-        Column({ space: 0 }) {
-          this.sectionHeader(this.filter === 3 ? '千星奇域活动' : '其他公告', this.filteredNotices(this.filter === 3).length)
-          if (this.filteredNotices(this.filter === 3).length === 0) {
-            Text('暂无相关公告').fontSize(13).opacity(0.8).margin({ top: 30 })
-          } else {
-            ForEach(this.filteredNotices(this.filter === 3), (n: NewsNotice) => {
-              this.noticeCard(n)
+        SectionHead({
+          title: this.filter === 3 ? '千星奇域活动' : '其他公告',
+          count: this.filteredNotices(this.filter === 3).length.toString()
+        })
+        if (this.filteredNotices(this.filter === 3).length === 0) {
+          Text('暂无相关公告')
+            .fontSize(F_ROW_SUB)
+            .fontColor(secondary())
+            .width('100%')
+            .margin({ top: SECTION_GAP })
+        } else {
+          SandCard({ onImage: this.bgSource !== 0, padded: false }) {
+            ForEach(this.filteredNotices(this.filter === 3), (n: NewsNotice, idx: number) => {
+              Column() {
+                if (idx > 0) {
+                  Divider()
+                    .strokeWidth(1)
+                    .color(hairline())
+                    .margin({ left: CARD_PAD, right: CARD_PAD })
+                }
+                this.noticeCard(n)
+              }
+              .width('100%')
             }, (n: NewsNotice) => n.annId.toString())
           }
         }
-        .width('94%')
-        .alignItems(HorizontalAlign.Start)
       }
     }
+  }
+
+  /** 大标题（放进 PageShell 内容列，才能吃到左右 20vp 页边距）。 */
+  @Builder
+  newsHeading() {
+    PageHeading({ title: '游戏资讯', onImage: this.bgSource !== 0 })
+  }
+
+  /** 标题之下的全部内容：横向分类胶囊 + 当前分区。 */
+  @Builder
+  newsContent() {
+    Scroll() {
+      Row({ space: 8 }) {
+        ForEach(FILTER_LABELS, (label: string, index: number) => {
+          this.chip(label, index)
+        }, (label: string) => label)
+      }
+    }
+    .scrollable(ScrollDirection.Horizontal)
+    .scrollBar(BarState.Off)
+    .width('100%')
+    .padding({ bottom: 8 })
+
+    this.body()
   }
 
   build() {
     Stack() {
       Column() {
-        PageHeading({ title: '游戏资讯', onImage: this.bgSource !== 0, widthPct: '100%' })
-        Scroll() {
-          Row({ space: 8 }) {
-            ForEach(FILTER_LABELS, (label: string, index: number) => {
-              this.chip(label, index)
-            }, (label: string) => label)
-          }
-          .padding({ left: 12, right: 12 })
+        PageShell({ onImage: this.bgSource !== 0 }) {
+          this.newsHeading();
+          this.newsContent();
         }
-        .scrollable(ScrollDirection.Horizontal)
-        .scrollBar(BarState.Off)
-        .width('100%')
-        .padding({ bottom: 8 })
-
-        Scroll() {
-          Column() {
-            this.body()
-          }
-          .width('100%')
-          .constraintSize({ minHeight: '100%' })
-        }
-        .scrollBar(BarState.Auto)
-        .layoutWeight(1)
       }
       .width('100%')
       .height('100%')
@@ -404,15 +527,35 @@ export struct NewsPage {
       if (this.detail !== null) {
         Column() {
           Row({ space: 12 }) {
-            Text('公告详情').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-            Button('关闭').onClick(() => {
+            Text('公告详情')
+              .fontSize(F_CARD_TITLE)
+              .fontWeight(W_SEMIBOLD)
+              .fontColor(ink())
+              .layoutWeight(1)
+            Row() {
+              TextAction({
+                label: '关闭',
+                onTap: () => {
+                  this.detail = null;
+                }
+              })
+            }
+            .height(44)
+            .alignItems(VerticalAlign.Center)
+            // 文字动作热区补到 44pt；两处回调写入同一个值，行为不变
+            .onClick(() => {
               this.detail = null;
             })
           }
           .width('100%')
-          .padding(12)
+          .padding({ left: MARGIN, right: MARGIN, top: 8 + avoidTop(), bottom: 8 })
+
           if (this.detailLoading) {
-            LoadingProgress().width(36).height(36).margin({ top: 60 })
+            LoadingProgress()
+              .width(36)
+              .height(36)
+              .color(secondary())
+              .margin({ top: 60 })
           } else {
             Web({ src: this.detailHtml.length > 0
               ? 'data:text/html;charset=utf-8,' + encodeURIComponent(this.detailHtml)
@@ -426,7 +569,7 @@ export struct NewsPage {
         }
         .width('100%')
         .height('100%')
-        .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
+        .backgroundColor(paper())
       }
     }
     .width('100%')

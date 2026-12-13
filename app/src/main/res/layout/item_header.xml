@@ -3,43 +3,43 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:paddingBottom="14dp">
 
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-        app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
-        app:cardElevation="0dp">
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp"
+        app:shapeAppearance="?attr/shapeAppearanceCornerLarge">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- 游戏签到（自动） -->
+            <!-- 签到 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="62dp"
                 android:orientation="horizontal"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:paddingTop="24dp"
-                android:paddingBottom="24dp">
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
-                <!-- 圆形图标底（Shizuku 风格）：容器 colorPrimaryContainer + 图标 colorOnPrimaryContainer -->
                 <FrameLayout
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:background="@drawable/shape_circle_icon_background"
                     android:backgroundTint="?attr/colorSurfaceContainerHighest"
                     android:backgroundTintMode="src_in">
 
                     <ImageView
                         android:id="@+id/signIcon"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/sign_title"
                         android:src="@drawable/ic_sign"
@@ -50,7 +50,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -59,71 +59,74 @@
                         android:layout_height="wrap_content"
                         android:text="@string/sign_title"
                         android:textColor="?attr/colorOnSurface"
-                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                        android:textStyle="bold" />
+                        android:textSize="17sp" />
 
                     <TextView
                         android:id="@+id/signStatus"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:text="@string/sign_waiting"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+                        android:textSize="13.5sp" />
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/pill_tonal"
+                    android:layout_marginStart="12dp"
+                    android:background="@drawable/lc_pill"
                     android:paddingStart="10dp"
-                    android:paddingTop="5dp"
                     android:paddingEnd="10dp"
-                    android:paddingBottom="5dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
                     android:text="@string/sign_auto_badge"
-                    android:textColor="?attr/colorOnSecondaryContainer"
-                    android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- 卡内分隔线：从文字列起（左缩进 = 16 + 28 + 14），不压图标 -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+                android:layout_marginStart="58dp"
+                android:layout_marginEnd="16dp"
                 android:background="?attr/colorOutlineVariant" />
 
-            <!-- 社区签到（手动） -->
+            <!-- 社区签到 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="62dp"
                 android:orientation="horizontal"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:paddingTop="24dp"
-                android:paddingBottom="24dp">
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
                 <FrameLayout
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:background="@drawable/shape_circle_icon_background"
                     android:backgroundTint="?attr/colorSurfaceContainerHighest"
                     android:backgroundTintMode="src_in">
 
                     <ImageView
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
                         android:layout_gravity="center"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_characters"
-                        app:tint="@color/expedition"
+                        app:tint="?attr/colorPrimary"
                         app:tintMode="src_in" />
                 </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -132,17 +135,18 @@
                         android:layout_height="wrap_content"
                         android:text="@string/community_sign"
                         android:textColor="?attr/colorOnSurface"
-                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                        android:textStyle="bold" />
+                        android:textSize="17sp" />
 
                     <TextView
                         android:id="@+id/communityStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:text="@string/community_sign_hint"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+                        android:textSize="13.5sp" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -152,52 +156,53 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:minWidth="0dp"
+                    android:minHeight="44dp"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:text="@string/community_sign_action"
-                    android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
-                    app:cornerRadius="20dp" />
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="14dp" />
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+                android:layout_marginStart="58dp"
+                android:layout_marginEnd="16dp"
                 android:background="?attr/colorOutlineVariant" />
 
-            <!-- 米游币（当前账号余额，在社区签到下方） -->
+            <!-- 米游币 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="62dp"
                 android:orientation="horizontal"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:paddingTop="24dp"
-                android:paddingBottom="24dp">
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
                 <FrameLayout
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:background="@drawable/shape_circle_icon_background"
                     android:backgroundTint="?attr/colorSurfaceContainerHighest"
                     android:backgroundTintMode="src_in">
 
                     <ImageView
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
                         android:layout_gravity="center"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_home_coin"
-                        app:tint="@color/coin"
+                        app:tint="?attr/colorPrimary"
                         app:tintMode="src_in" />
                 </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -206,17 +211,18 @@
                         android:layout_height="wrap_content"
                         android:text="@string/miyou_coin"
                         android:textColor="?attr/colorOnSurface"
-                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                        android:textStyle="bold" />
+                        android:textSize="17sp" />
 
                     <TextView
                         android:id="@+id/coinStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:text="@string/miyou_coin_unknown"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+                        android:textSize="13.5sp" />
                 </LinearLayout>
 
                 <TextView
@@ -224,22 +230,35 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:minWidth="52dp"
                     android:gravity="end"
+                    android:minWidth="52dp"
                     android:text="--"
                     android:textColor="?attr/colorOnSurface"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <TextView
-        android:layout_width="wrap_content"
+    <!-- 区块标题：23sp 粗体 + 全宽 hairline（上距 30dp，线距标题 10dp） -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        android:text="@string/note_section"
-        android:textColor="?attr/colorOnSurface"
-        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-        android:textStyle="bold" />
+        android:layout_marginTop="30dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/note_section"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="23sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="10dp"
+            android:background="?attr/colorOutlineVariant" />
+    </LinearLayout>
 </LinearLayout>

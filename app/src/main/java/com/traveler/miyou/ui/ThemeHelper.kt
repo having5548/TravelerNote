@@ -8,7 +8,6 @@ import android.graphics.Color
 import androidx.appcompat.app.AppCompatActivity
 import com.traveler.miyou.R
 import com.traveler.miyou.net.BackgroundEngine
-import com.google.android.material.color.DynamicColors
 import com.traveler.miyou.store.SettingsStore
 
 object ThemeHelper {
@@ -51,11 +50,9 @@ object ThemeHelper {
         val settings = SettingsStore(activity)
         val index = settings.themeAccent
         if (index == ACCENT_AUTO) {
-            if (DynamicColors.isDynamicColorAvailable()) {
-                DynamicColors.applyToActivityIfAvailable(activity)
-            } else {
-                activity.theme.applyStyle(accentOverlays[0], true)
-            }
+            // 「跟随壁纸」档也固定用 Blue（= Linen Cobalt 钴蓝）：动态取色会连表面/文字一起
+            // 换成壁纸色，破坏 linen 中性色，故不再启用 DynamicColors。
+            activity.theme.applyStyle(accentOverlays[0], true)
         } else {
             activity.theme.applyStyle(accentOverlays.getOrElse(index) { accentOverlays[0] }, true)
         }

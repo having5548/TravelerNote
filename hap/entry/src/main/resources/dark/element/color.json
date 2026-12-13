@@ -1,0 +1,24 @@
+{
+  "color": [
+    { "name": "start_window_background", "value": "#1A1815" },
+    { "name": "primary", "value": "#5A80F0" },
+    { "name": "linen_paper", "value": "#1A1815" },
+    { "name": "linen_card", "value": "#26231F" },
+    { "name": "linen_well", "value": "#312D28" },
+    { "name": "linen_hairline", "value": "#3A352F" },
+    { "name": "linen_ink", "value": "#F3EDE4" },
+    { "name": "linen_text", "value": "#DDD6CC" },
+    { "name": "linen_secondary", "value": "#A39C92" },
+    { "name": "linen_tertiary", "value": "#6F6961" },
+    { "name": "linen_paper_scrim", "value": "#DD1A1815" },
+    { "name": "linen_card_on_image", "value": "#F026231F" },
+    { "name": "resin", "value": "#3D8E5A" },
+    { "name": "card_bg", "value": "#26231F" },
+    { "name": "text_primary", "value": "#F3EDE4" },
+    { "name": "gacha_up", "value": "#B67A12" },
+    { "name": "gacha_lost", "value": "#B0453A" },
+    { "name": "gacha_hard", "value": "#2F63B0" },
+    { "name": "expedition", "value": "#8B5CF6" },
+    { "name": "scrim_menu", "value": "#33000000" }
+  ]
+}
