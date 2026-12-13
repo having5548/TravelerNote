@@ -37,6 +37,12 @@ import kotlin.coroutines.suspendCoroutine
 /** 前台恢复时自动签到的最小间隔，避免频繁切换前后台反复请求。 */
 private const val AUTO_REFRESH_INTERVAL_MS = 60_000L
 
+/**
+ * 角色卡的最小宽度（dp）：低于它就换更少的列。固定 3 列时手机上的卡片文字列只有 70–100dp，
+ * 「梦见月瑞希」「Lv.90 · 水」会被省略号截断，所以按这个阈值反算列数（1–5 列）。
+ */
+private const val MIN_CARD_WIDTH_DP = 112
+
 /** 「游戏资讯」自动刷新的节流间隔（手动点刷新不受限制）。 */
 private const val NEWS_INTERVAL_MS = 10 * 60_000L
 
@@ -149,6 +155,10 @@ class MainActivity : AppCompatActivity() {
     private var lastResignInfo: com.traveler.miyou.net.LunaResignInfo? = null
     private var lastRole: com.traveler.miyou.net.GameRole? = null
 
+    /** 最近一次渲染的角色列表与详情提示：旋转 / 分屏不重建 Activity，列数变了要按新宽度重排。 */
+    private var lastCharacters: List<com.traveler.miyou.net.OfficialCharacter> = emptyList()
+    private var lastCharacterNote: String? = null
+
     private val captchaLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val validate = result.data?.getStringExtra("validate")
@@ -191,6 +201,12 @@ class MainActivity : AppCompatActivity() {
 
         // 角色数据失败时（风控 / 人机验证）用户能手动再试一次
         binding.charRefresh.setOnClickListener { loadCharacters() }
+        // manifest 声明了 configChanges，旋转 / 分屏不重建 Activity：宽度变了就按新列数重排角色卡
+        binding.charList.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft && lastCharacters.isNotEmpty()) {
+                binding.charList.post { renderCharacterGrid(lastCharacters) }
+            }
+        }
         // 游戏资讯手动刷新
         binding.newsRefresh.setOnClickListener { loadNews(force = true) }
 
@@ -1275,6 +1291,8 @@ class MainActivity : AppCompatActivity() {
         if (uid.isNullOrBlank() || region.isNullOrBlank()) {
             binding.charRoleName.text = getString(R.string.characters_need_login)
             binding.charRoleUid.text = ""
+            lastCharacters = emptyList()
+            lastCharacterNote = null
             binding.charList.removeAllViews()
             return
         }
@@ -1310,11 +1328,15 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 if (!result.ok) {
+                    lastCharacters = emptyList()
+                    lastCharacterNote = null
                     binding.charList.removeAllViews()
                     binding.charList.addView(statusView(characterErrorText(result)))
                     return@launch
                 }
                 if (result.characters.isEmpty()) {
+                    lastCharacters = emptyList()
+                    lastCharacterNote = null
                     binding.charList.removeAllViews()
                     binding.charList.addView(statusView(getString(R.string.characters_empty)))
                     return@launch
@@ -1347,13 +1369,14 @@ class MainActivity : AppCompatActivity() {
                     result.characters
                 }
 
-                binding.charList.removeAllViews()
-                detailNote?.let { binding.charList.addView(statusView(it)) }
+                lastCharacterNote = detailNote
                 renderCharacterGrid(characters.sortedWith(
                     compareByDescending<com.traveler.miyou.net.OfficialCharacter> { it.rarity }
                         .thenByDescending { it.level }
                 ))
             } catch (e: Exception) {
+                lastCharacters = emptyList()
+                lastCharacterNote = null
                 binding.charList.removeAllViews()
                 binding.charList.addView(statusView(getString(R.string.characters_fail)))
             }
@@ -1429,14 +1452,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 按鸿蒙我的角色页的排版渲染：每行 3 张等宽角色卡（圆形头像 + 名字 + 等级·元素 + 命座）。
-     * 卡片里只放扫读需要的三项，武器 / 面板 / 圣遗物仍在点击后的详情弹窗里。
+     * 角色卡网格：列数按**实际可用宽度**算（每卡至少 [MIN_CARD_WIDTH_DP]），手机落 2 列、
+     * 限宽 760dp 后落 5 列。固定 3 列时卡片文字列只有 70–100dp，5 字名（梦见月瑞希 / 玛薇卡）
+     * 和「Lv.90 · 水」必然被省略号吃掉。卡片里只放扫读需要的三项，武器 / 面板 / 圣遗物仍在详情弹窗里。
      */
     private fun renderCharacterGrid(
         characters: List<com.traveler.miyou.net.OfficialCharacter>
     ) {
-        val cols = 3
+        lastCharacters = characters
         val gap = dp(8)
+        // 页面宽度：charList 已布局就取它，否则用屏幕宽减去内容列 20dp×2 页边距
+        val avail = if (binding.charList.width > 0) {
+            binding.charList.width
+        } else {
+            resources.displayMetrics.widthPixels - dp(40)
+        }
+        val cols = ((avail + gap) / (dp(MIN_CARD_WIDTH_DP) + gap)).coerceIn(1, 5)
+        binding.charList.removeAllViews()
+        lastCharacterNote?.let { binding.charList.addView(statusView(it)) }
         characters.chunked(cols).forEach { row ->
             val rowView = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1451,7 +1484,7 @@ class MainActivity : AppCompatActivity() {
                         .apply { if (index < cols - 1) marginEnd = gap }
                 })
             }
-            // 末行不足 3 个时补空位，保证卡片宽度与上一行一致
+            // 末行不足一整行时补空位，保证卡片宽度与上一行一致
             repeat(cols - row.size) {
                 rowView.addView(View(this).apply {
                     layoutParams = LinearLayout.LayoutParams(0, dp(1), 1f)
@@ -1463,6 +1496,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun characterCard(c: com.traveler.miyou.net.OfficialCharacter): View {
         val item = ItemCharacterBinding.inflate(layoutInflater, binding.charList, false)
+        // 名字 / 等级行在窄卡里自动缩字号，先保证「完整可读」再考虑省略号
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+            item.name, 12, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+        )
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+            item.lvWeapon, 11, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+        )
         item.name.text = c.name
         val element = com.traveler.miyou.net.elementName(c.element)
         item.lvWeapon.text = buildString {

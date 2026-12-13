@@ -39,6 +39,28 @@ import {
   well
 } from './Theme';
 
+/** 角色卡最小宽度（vp）：低于它就减列。固定 3 列时手机上每卡文字宽仅 70–100vp，
+ * 「梦见月瑞希」「Lv.90 · 水」会被省略号吃掉（对齐 Android MIN_CARD_WIDTH_DP）。 */
+const MIN_CARD_WIDTH_VP: number = 112;
+
+/** 按网格实测宽度算列数：1–5 列。 */
+function colsForWidth(widthVp: number): number {
+  if (widthVp <= 0) {
+    return 3;
+  }
+  const n: number = Math.floor((widthVp + HEAD_RULE_GAP) / (MIN_CARD_WIDTH_VP + HEAD_RULE_GAP));
+  return Math.max(1, Math.min(5, n));
+}
+
+/** 列数 → Grid 的 columnsTemplate（等宽列）。 */
+function columnTemplate(cols: number): string {
+  const parts: string[] = [];
+  for (let i = 0; i < cols; i++) {
+    parts.push('1fr');
+  }
+  return parts.join(' ');
+}
+
 /** 数值去掉多余小数（对齐 Android trimNum：四舍五入到 1 位，整数不带 .0）。 */
 function trimNum(v: number): string {
   const rounded: number = Math.round(v * 10) / 10;
@@ -187,6 +209,8 @@ export struct CharactersPage {
   @State loading: boolean = false;
   @State errorText: string = '';
   @State chars: Array<OfficialCharacter> = [];
+  /** 角色卡列数：按网格实测宽度算，每卡至少 MIN_CARD_WIDTH_VP，避免窄卡把名字截成省略号。 */
+  @State gridCols: number = 3;
   @State loadedOnce: boolean = false;
   // 角色详情浮层（点击卡片打开）
   @State panelVisible: boolean = false;
@@ -313,14 +337,21 @@ export struct CharactersPage {
             .borderRadius(RADIUS_FULL)
             .objectFit(ImageFit.Cover)
             .backgroundColor(well())
+          // 窄卡先缩字号再省略，保证「梦见月瑞希」「Lv.90 · 水」整行可读
           Text(c.name)
             .fontSize(F_CARD_TITLE)
+            .minFontSize(F_ROW_SUB)
+            .maxFontSize(F_CARD_TITLE)
+            .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
             .fontWeight(W_SEMIBOLD)
             .fontColor(ink())
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text('Lv.' + c.level + (elementName(c.element).length > 0 ? ' · ' + elementName(c.element) : ''))
             .fontSize(F_ROW_SUB)
+            .minFontSize(11)
+            .maxFontSize(F_ROW_SUB)
+            .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
             .fontColor(secondary())
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -402,10 +433,16 @@ export struct CharactersPage {
                   }
                 }, (c: OfficialCharacter) => c.id.toString())
               }
-              .columnsTemplate(this.wide ? '1fr 1fr 1fr 1fr 1fr' : '1fr 1fr 1fr')
+              .columnsTemplate(columnTemplate(this.gridCols))
               .columnsGap(HEAD_RULE_GAP)
               .rowsGap(HEAD_RULE_GAP)
               .width('100%')
+              .onAreaChange((_old: Area, area: Area) => {
+                const cols = colsForWidth(area.width as number);
+                if (cols !== this.gridCols) {
+                  this.gridCols = cols;
+                }
+              })
             }
           }
           .scrollBar(BarState.Off)
